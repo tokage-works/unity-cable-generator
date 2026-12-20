@@ -588,6 +588,7 @@ namespace TokageWorks
             if ((mode == Mode.PlaceStart || mode == Mode.PlaceEnd) && (portShown.Count > 0 || portAll.Count > 0))
             {
                 text += L.T("　水色の丸は差し込み口。丸の中をクリックすると、つながります");
+                if (portConnector != CableConnectorType.None && portConnector != CableConnectorType.Custom) text += L.T("（濃い丸が、この端子に合う口）");
             }
             bool warn = notice != null && EditorApplication.timeSinceStartup < noticeUntil;
             if (warn) text = "⚠ " + notice;
@@ -703,6 +704,8 @@ namespace TokageWorks
             {
                 UpdatePorts(e.mousePosition, data.settings, picked && onCollider, point - normal * data.settings.Radius);
             }
+            // 置く端が替わった直後（始点を置いて終点へ移った、プリセットを選び直した）にも、マウスを動かす前から合う口の濃さが合うようにする
+            if (placingEnd) portConnector = mode == Mode.PlaceStart ? data.settings.startConnector : data.settings.endConnector;
             if (placingEnd && e.type == EventType.Repaint) DrawPorts();
             if (e.type == EventType.MouseMove) view.Repaint();
 
@@ -908,9 +911,11 @@ namespace TokageWorks
                     if (portShown.Contains(t)) continue;
                     if (camera.WorldToViewportPoint(t.position).z <= 0f) continue;
                     Color faint = portUsedBy.ContainsKey(t) ? PORT_USED_COLOR : PORT_COLOR;
-                    Handles.color = new Color(faint.r, faint.g, faint.b, 0.6f);
-                    Handles.DrawWireDisc(t.position, t.forward, TERMINAL_SNAP_DISTANCE, 1.5f);
-                    Handles.DrawSolidDisc(t.position, camera.transform.forward, HandleUtility.GetHandleSize(t.position) * 0.022f);
+                    // いま置く端の端子に合う口は濃く太く、合わない口は薄く細く（乗せて名前を読むまで、どの丸が合う口か分からなかった）
+                    int fit = CablePort.FitOf(t, portConnector);
+                    Handles.color = new Color(faint.r, faint.g, faint.b, fit > 0 ? 1f : fit < 0 ? 0.25f : 0.6f);
+                    Handles.DrawWireDisc(t.position, t.forward, TERMINAL_SNAP_DISTANCE, fit > 0 ? 3f : fit < 0 ? 1f : 1.5f);
+                    Handles.DrawSolidDisc(t.position, camera.transform.forward, HandleUtility.GetHandleSize(t.position) * (fit > 0 ? 0.034f : fit < 0 ? 0.014f : 0.022f));
                 }
                 Handles.color = old;
             }

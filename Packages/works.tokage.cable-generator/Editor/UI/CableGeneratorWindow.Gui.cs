@@ -198,6 +198,9 @@ namespace TokageWorks
             // 端子や置き方を変えると、欄が「カスタム」に変わる。なぜ変わったかを出す
             string typeNote = session.TypeNote();
             if (typeNote != null) EditorGUILayout.LabelField(" ", typeNote, EditorStyles.wordWrappedMiniLabel);
+            // AC アダプターのプリセットでは、箱（小物）との関係を出す
+            string presetGuide = session.PresetGuide();
+            if (presetGuide != null) EditorGUILayout.LabelField(" ", presetGuide, EditorStyles.wordWrappedMiniLabel);
             // 新しいケーブルは、前に使ったプリセットのまま始点のクリック待ちで始まる。違う種類を作る人が、先にここを見るように書く
             if (handles.mode == CableSceneHandles.Mode.PlaceStart && working.controlPoints.Count == 0)
             {

@@ -21,6 +21,25 @@ namespace TokageWorks.Tests
         }
 
         [Test]
+        public void FitOf_TellsWhichPortsMatchTheConnector()
+        {
+            var made = new GameObject("Port_In [RCA]");
+            var plain = new GameObject("Port_Any");
+            try
+            {
+                Assert.AreEqual(1, CablePort.FitOf(made.transform, CableConnectorType.Rca), "合う口");
+                Assert.AreEqual(-1, CablePort.FitOf(made.transform, CableConnectorType.Hdmi), "合わない口");
+                Assert.AreEqual(0, CablePort.FitOf(plain.transform, CableConnectorType.Rca), "合う端子が決まっていない口は、どちらとも言えない");
+                Assert.AreEqual(0, CablePort.FitOf(made.transform, CableConnectorType.None), "端子なしの端は、どの口でもよい");
+            }
+            finally
+            {
+                Object.DestroyImmediate(made);
+                Object.DestroyImmediate(plain);
+            }
+        }
+
+        [Test]
         public void Port_Name_TellsExpectedConnector()
         {
             var types = new List<CableConnectorType>();

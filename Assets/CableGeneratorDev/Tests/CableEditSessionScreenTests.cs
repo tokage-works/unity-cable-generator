@@ -439,6 +439,12 @@ namespace TokageWorks
             StringAssert.Contains("50", CableEditSession.PullNote(0.25f, false));
             StringAssert.Contains(L.T("詳細"), CableEditSession.PullNote(0.25f, false));
             StringAssert.Contains("50", CableEditSession.PullNote(0.25f, true));
+            StringAssert.Contains(L.T("重力でなじませる"), CableEditSession.PullNote(0.25f, true));
+            // AC アダプターのプリセットは、箱（小物）との関係を出す。ほかのプリセットでは出さない
+            StringAssert.Contains("Port_DC", CableEditSession.PresetGuide("dc-adapter"));
+            StringAssert.Contains(L.T("小物を置く"), CableEditSession.PresetGuide("dc-adapter-angled"));
+            StringAssert.Contains(L.T("小物を置く"), CableEditSession.PresetGuide("ac-adapter-wall"));
+            Assert.IsNull(CableEditSession.PresetGuide("power-standard"));
             Assert.IsNotEmpty(CableEditSession.HoldLegend());
         }
 

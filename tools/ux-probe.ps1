@@ -47,7 +47,13 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $temp = Join-Path $repo 'Temp'
 # 受け口は 1 秒ごとに印のファイルを書く。先頭の語が、今の受け口の印
 $alive = Join-Path $temp 'ux-alive.txt'
-if (-not (Test-Path -LiteralPath $alive) -or ((Get-Date) - (Get-Item -LiteralPath $alive).LastWriteTime).TotalSeconds -gt 10) {
+# ダイアログが開いているあいだはメインスレッドが止まり、この印は古くなる。そのあいだも裏のスレッドの印（ux-worker.txt）は進むので、どちらかが新しければ生きている
+$workerMark = Join-Path $temp 'ux-worker.txt'
+$fresh = $false
+foreach ($mark in @($alive, $workerMark)) {
+    if ((Test-Path -LiteralPath $mark) -and ((Get-Date) - (Get-Item -LiteralPath $mark).LastWriteTime).TotalSeconds -le 10) { $fresh = $true }
+}
+if (-not (Test-Path -LiteralPath $alive) -or -not $fresh) {
     Write-Host '応答がありません（Unity が開いていないか、止まっています）。'
     exit 1
 }

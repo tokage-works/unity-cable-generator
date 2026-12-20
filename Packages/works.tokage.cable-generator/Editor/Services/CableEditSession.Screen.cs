@@ -544,6 +544,29 @@ namespace TokageWorks
                 L.T(CablePresets.TYPES[leftType - 1].name));
         }
 
+        /// <summary>
+        /// AC アダプターのプリセットを選んだときに出す、箱（小物）との関係。
+        /// 箱のある形は「小物を置く」とケーブル 2 本で作るので、プリセットの一覧だけを見た人は、どれを選べばよいか分からなかった
+        /// </summary>
+        internal string PresetGuide()
+        {
+            if (working == null || typeIndex <= 0 || typeIndex > CablePresets.TYPES.Length) return null;
+            return PresetGuide(CablePresets.TYPES[typeIndex - 1].id);
+        }
+
+        internal static string PresetGuide(string presetId)
+        {
+            if (presetId == "dc-adapter" || presetId == "dc-adapter-angled")
+            {
+                return L.T("箱から機材へのコードです。箱は、最初の画面の「小物を置く」の「AC アダプター」で置きます。始点は、箱の Port_DC（コードが出る所）につなぎます。");
+            }
+            if (presetId == "ac-adapter-wall")
+            {
+                return L.T("本体をコンセントに挿す形です。コードの途中に箱がある形は、最初の画面の「小物を置く」の「AC アダプター」で箱を置いて作ります。");
+            }
+            return null;
+        }
+
         /// <summary>開いたケーブルや新しいケーブルでは、前のケーブルで外れたプリセットを持ち越さない</summary>
         internal void ForgetLeftType()
         {
@@ -878,7 +901,7 @@ namespace TokageWorks
             int percent = Mathf.RoundToInt(pull * 100f);
             int standard = Mathf.RoundToInt(CableControlPoint.DEFAULT_PULL * 100f);
             return detailed
-                ? L.F("なじませるあいだ、ケーブルをこの点へ引き寄せます。重さや机に負けると、点から離れます。強さの標準は {0} % で、大きいほど点の近くを通ります。", standard)
+                ? L.F("なじませるあいだ、ケーブルをこの点へ引き寄せます。重さや机に負けると、点から離れます。強さの標準は {0} % で、大きいほど点の近くを通ります。強さを変えたら、「重力でなじませる」を押すと形に出ます。", standard)
                 : L.F("なじませるあいだ、ケーブルをこの点へ引き寄せます。重さや机に負けると、点から離れます。強さは {0} %（標準は {1} %）で、「詳細」に切り替えると変えられます。", percent, standard);
         }
 

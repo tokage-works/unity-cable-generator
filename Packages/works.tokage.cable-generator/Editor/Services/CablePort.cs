@@ -156,6 +156,19 @@ namespace TokageWorks
             return true;
         }
 
+        /// <summary>
+        /// 置こうとしている端の端子が、このつなぐ先に合うか。1：合う、-1：合わない、0：どちらとも言えない
+        ///（つなぐ先に合う端子が決まっていない、端子なし、登録した端子）。Scene ビューで、合う口を濃く、合わない口を薄く見せるのに使う
+        /// </summary>
+        internal static int FitOf(Transform port, CableConnectorType connector)
+        {
+            if (connector == CableConnectorType.None || connector == CableConnectorType.Custom) return 0;
+            var types = new List<CableConnectorType>();
+            string label;
+            if (!TryExpected(port, types, out label)) return 0;
+            return types.Contains(connector) ? 1 : -1;
+        }
+
         private static string Normalize(string text)
         {
             return text.Replace(" ", string.Empty).Replace("　", string.Empty).Replace("-", string.Empty).Replace("_", string.Empty).ToLowerInvariant();
