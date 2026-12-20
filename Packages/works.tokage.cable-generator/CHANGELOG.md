@@ -1,6 +1,8 @@
 # 変更履歴
 
-## 次の版（開発中・未公開）
+## 1.2.0-beta.1
+
+1.2.0 の開発版です。VCC（ALCOM）では、設定でプレリリース版の表示（Show Pre-release Packages）を有効にすると選べます。有効にしていなければ、これまでどおり 1.1.0 が入ります。1.1.0 で保存したケーブルは、そのまま開けます。
 
 - 英語の画面と知らせの言い回しを見直した。「登録した端子」は Custom connector、「離れているケーブルをなじませ直す」は Re-fit misaligned cables、名札は Waypoint・Fastening、小物は Household power strip・Cable reel など。語の不統一（equipment、Meander scale、Max bend、矢印）もそろえた。英語の README と AI 用ガイドも、画面と同じ語にした
 - スクリプトに、調べるための関数を足した。`CableAutoRouter.Describe(ケーブル)`・`DescribeUnder(親)` は、保存済みのケーブルの中身（端子、全長、つなぐ先、端のずれ、留め具と巻きつけの数、中間点）を返す。`ListPorts(親)` は、シーンのつなぐ先を一覧にする（階層パス、合う端子、位置と向き、つないであるケーブル）。結果には、種類ごとの本数（`report.Count(種類)`）と、作り直しで端が動いた量（`result.startMoved`・`endMoved`）を足した。どれも読むだけで、何も書き換えない

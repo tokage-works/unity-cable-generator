@@ -99,7 +99,7 @@ Unity.exe -batchmode -projectPath . -runTests -testPlatform EditMode -testResult
 
 マニュアルの「最初の画面」の写真は、`Unity.exe -projectPath . -executeMethod TokageWorks.ManualShots.Run` で撮ります（`recordings/manual-shots/win_home.png` にでき、Unity は自動で閉じます）。
 
-リリースは、`package.json` の `version` と `CHANGELOG.md` を更新し、`v1.0.0` の形のタグを push すると作られます。VCC の一覧は [tokage-works/vpm](https://github.com/tokage-works/vpm) が 1 日 1 回作り直します。すぐ載せるときは `gh workflow run build-listing.yml -R tokage-works/vpm` を実行します。
+リリースは、`package.json` の `version` と `CHANGELOG.md` を更新し、`v1.0.0` の形のタグを push すると作られます。`1.2.0-beta.1` のように `-` が付く版は、プレリリースになります（VCC では、プレリリース版の表示を有効にした人にだけ出ます）。VCC の一覧は [tokage-works/vpm](https://github.com/tokage-works/vpm) が 1 日 1 回作り直します。すぐ載せるときは `gh workflow run build-listing.yml -R tokage-works/vpm` を実行します。
 
 ## ライセンス
 

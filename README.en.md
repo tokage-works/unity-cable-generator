@@ -122,7 +122,7 @@ The mesh and prefab of the "AC アダプター" prop (`Props/AcAdapterBrick`) ar
 
 The "first screen" picture in the manual is taken with `Unity.exe -projectPath . -executeMethod TokageWorks.ManualShots.Run` (it writes `recordings/manual-shots/win_home.png` and closes Unity by itself).
 
-To make a release, update `version` in `package.json` and `CHANGELOG.md`, then push a tag in the form `v1.0.0`. The VCC listing is rebuilt once a day by [tokage-works/vpm](https://github.com/tokage-works/vpm); to list a new release right away, run `gh workflow run build-listing.yml -R tokage-works/vpm`.
+To make a release, update `version` in `package.json` and `CHANGELOG.md`, then push a tag in the form `v1.0.0`. A version with a `-`, such as `1.2.0-beta.1`, becomes a pre-release (in VCC it is offered only to people who have turned on pre-release packages). The VCC listing is rebuilt once a day by [tokage-works/vpm](https://github.com/tokage-works/vpm); to list a new release right away, run `gh workflow run build-listing.yml -R tokage-works/vpm`.
 
 ## License
 

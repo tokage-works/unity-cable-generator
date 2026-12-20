@@ -42,7 +42,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+          # 1.2.0-beta.1 のように「-」が付く版は、プレリリースとして出す（最新版の表示は前の正式版のまま）
+          prerelease=()
+          case "$version" in *-*) prerelease=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag "${prerelease[@]}" \
             --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" \
             "$RUNNER_TEMP/$PACKAGE_NAME-$version.zip" \
             "$RUNNER_TEMP/$PACKAGE_NAME-$version.unitypackage" \
