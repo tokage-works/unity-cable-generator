@@ -746,11 +746,11 @@ namespace TokageWorks
                 Transform found = null;
                 bool foundForStart = false;
                 bool missedPort = false;
-                if (onCollider && placingEnd)
+                if (placingEnd)
                 {
                     found = portSnap;
                     foundForStart = mode == Mode.PlaceStart || cps.Count == 0;
-                    missedPort = found == null && portShown.Count > 0;
+                    missedPort = onCollider && found == null && portShown.Count > 0;
                 }
                 bool hadStart = cps.Count > 0;
                 CableSceneEdits.PlaceKind kind = mode == Mode.PlaceStart ? CableSceneEdits.PlaceKind.Start
@@ -832,10 +832,12 @@ namespace TokageWorks
             portShown.Clear();
             portSnap = null;
             portConnector = mode == Mode.PlaceStart ? settings.startConnector : settings.endConnector;
+            Ray mouseRay = HandleUtility.GUIPointToWorldRay(mousePosition);
             if (!onCollider)
             {
                 portHoverObject = null;
                 portScopes.Clear();
+                SnapToFacingPort(mouseRay, mouseRay.origin + mouseRay.direction.normalized * 1000f);
                 return;
             }
             GameObject picked = CableSceneQueries.PickTarget(mousePosition, settings);
@@ -845,7 +847,19 @@ namespace TokageWorks
                 CableSceneQueries.CollectTerminalScopes(picked, portScopes);
             }
             CableSceneQueries.TerminalsAround(portScopes, surfacePoint, TERMINAL_REVEAL_DISTANCE, portShown);
-            portSnap = CableSceneQueries.NearestTerminalOnRay(portScopes, HandleUtility.GUIPointToWorldRay(mousePosition), surfacePoint, TERMINAL_SNAP_DISTANCE);
+            portSnap = CableSceneQueries.NearestTerminalOnRay(portScopes, mouseRay, surfacePoint, TERMINAL_SNAP_DISTANCE);
+            if (portSnap == null) SnapToFacingPort(mouseRay, surfacePoint);
+        }
+
+        /// <summary>
+        /// マウスの下の物に目印が無くても、薄い丸で見せている目印の上にマウスがあれば、それをつなぐ先にする。
+        /// 物の端から外へ向いた口（小物の箱の側面など）は、丸が物の外にはみ出して見え、そこを押すと奥の床に当たっていた。
+        /// マウスの下の面より奥にある目印は選ばない（物の陰の口へはつながない）
+        /// </summary>
+        private void SnapToFacingPort(Ray mouseRay, Vector3 hitPoint)
+        {
+            portSnap = CableSceneQueries.NearestTerminalOnRay(portFacing, mouseRay, hitPoint, TERMINAL_SNAP_DISTANCE);
+            if (portSnap != null && !portShown.Contains(portSnap)) portShown.Add(portSnap);
         }
 
         private void ClearPorts()
@@ -921,10 +935,21 @@ namespace TokageWorks
             // 名前の札。差し込み口は近くに並ぶことが多いので、上から順に置き、前の札と重なれば下へずらして線で結ぶ
             labels.Sort((a, b) => a.Value.y.CompareTo(b.Value.y));
             Handles.BeginGUI();
+            // クリックでつながる口の札を先に置き、その口のすぐ横に出す。重なって見える隣の口の札は出さない
+            //（隣の口の名前が丸の横に、つながる口の名前が離れた所に出て、どちらにつながるのか迷わせていた）
+            int snapAt = labels.FindIndex(l => l.Key == portSnap);
+            Vector2 snapAnchor = snapAt >= 0 ? labels[snapAt].Value : Vector2.zero;
+            if (snapAt > 0)
+            {
+                var snapLabel = labels[snapAt];
+                labels.RemoveAt(snapAt);
+                labels.Insert(0, snapLabel);
+            }
             var placed = new List<Rect>();
             foreach (var label in labels)
             {
                 Transform t = label.Key;
+                if (snapAt >= 0 && t != portSnap && (label.Value - snapAnchor).sqrMagnitude < PORT_LABEL_CROWD * PORT_LABEL_CROWD) continue;
                 string user;
                 string text = t.name;
                 if (t == portSnap) text = L.F("クリックでつなぐ：{0}", text);
@@ -957,6 +982,9 @@ namespace TokageWorks
             Handles.EndGUI();
             Handles.color = old;
         }
+
+        // つながる口の札のそばで、隣の口の札を出さない距離（画面の点）
+        private const float PORT_LABEL_CROWD = 28f;
 
         private static GUIStyle portSnapStyle;
         private static GUIStyle PortSnapStyle

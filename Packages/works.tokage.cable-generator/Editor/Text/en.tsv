@@ -58,7 +58,7 @@ length {0:0.00} m は向き指定に足りないので {1:0.00} m に引き上�
 {0} の {1}		{1} of {0}
 「{0}」		"{0}"
 「{0}」など		"{0}" and others
-ケーブルが{0}を突き抜けています（{1} か所。Scene ビューの赤い印の所で、物の名前も出ています）。		The cable passes through {0} ({1} places, at the red marks in the Scene view, which also show the object names). 
+ケーブルが{0}を突き抜けています（{1} か所。Scene ビューの赤い印の所で、物の名前も出ています）。		The cable passes through {0} ({1} place(s), at the red marks in the Scene view, which also show the object names). 
 {0}まず「重力でなじませる」を押してください。抜けないときは、赤い印の外側に中間点を足します。		{0} First press "Settle with gravity". If it still passes through, add a waypoint outside the red mark. 
 {0}赤い印の外側（突き抜けている物の外。手前や上）に中間点を足すと、よけて通ります。		{0} Add a waypoint outside the red mark (outside the object it passes through, in front of or above it) and the cable will go around. 
 # --- Core/CableShapeInitializer.cs
@@ -151,6 +151,7 @@ DMX ケーブル（5 ピン メス → オス）		DMX cable (5-pin female → ma
 BNC ケーブル（同軸、両端に端子）		BNC cable (coaxial, connectors on both ends)
 電源の延長ケーブル（IEC C14 → C13）		Power extension cable (IEC C14 → C13)
 AC アダプターのコード（DC プラグ）		AC adapter cord (DC plug)
+箱から機材へ（箱の側は端子なし）		From the adapter box to the device (no connector on the box side)
 VGA ケーブル（両端 D-sub 15 ピン）		VGA cable (D-sub 15-pin both ends)
 DVI ケーブル（両端 DVI-D）		DVI cable (DVI-D both ends)
 プリンターのケーブル（D-sub 25 → セントロニクス 36）		Printer cable (D-sub 25 → Centronics 36)
@@ -262,6 +263,8 @@ AI 用ガイドを外せませんでした: {0}		Could not remove the AI guide: 
 いまの端子は {0} です。		The current connector is {0}. 
 端子の付いた端をつなぐなら、下の「始点と終点を入れ替える」を押します。		To connect the end that has a connector, press "Swap start and end" below. 
 右のボタンで、この端の端子が {0} になります。		The button on the right changes this end's connector to {0}. 
+AI 用ガイドを入れました：{0}\nAI との新しい会話で「このプロジェクトのケーブルを配線して」のように頼むと、AI がこのファイルからガイドを読んで作業します。		Installed the AI guide: {0}\nIn a new conversation with your AI, ask something like "Wire the cables in this project" and it will read the guide through this file.
+AI 用ガイドを外しました：{0} を消しました。		Removed the AI guide: deleted {0}.
 入れていない（入れる先を選ぶ）		Not installed (choose where)
 {0} に入れてある		Installed for {0}
 {0} か所に入れてある		Installed in {0} places
@@ -287,6 +290,11 @@ AI 用ガイドを外せませんでした: {0}		Could not remove the AI guide: 
 留める点は {0} か所にはできないので、いちばん近い {1} か所にしました（両端と角の留める点は残ります）。{2}		{0} fastening points is not possible, so the nearest count, {1}, was used (fastening points at both ends and corners are kept). {2}
 「間隔」を変えたので、留める点は {0} か所から {1} か所になりました（両端と角の留める点は残ります）。		Because "Spacing" changed, the fastening points went from {0} to {1} (fastening points at both ends and corners are kept). 
 近くに面が見つからなかったので、上向きの面に留めたものとして扱います。壁に留めるなら、点を消して「クリップで留める」で置き直してください。		No surface was found nearby, so this is treated as fastened to an upward-facing surface. To fasten to a wall, delete the point and place it again with "Fasten with clip". 
+{0}の箱を、見ている所の下の面に置きました。ケーブルを 2 本つなぎます。1 本目は「{1}」で、コンセントから箱の Port_AC へ。2 本目は「{2}」で、箱の Port_DC から機材へ。		Placed the {0} box on the surface below the view center. Connect two cables: first a "{1}" from the outlet to Port_AC on the box, then a "{2}" from Port_DC on the box to the device.
+{0}を、見ている所の下の面に置きました。Scene ビューで位置を合わせます。差し込み口は、ケーブルのつなぐ先に使えます。		Placed the {0} on the surface below the view center. Move it into position in the Scene view. Its sockets work as ports for cables.
+寄せ方：「ガイド」ははじめの形を寄せるだけ（なじませると離れる）。「引き寄せる」はなじませるあいだも寄せ続ける。「固定」は必ずその点を通る。		How a waypoint holds the cable: "Guide" only shapes the initial path (the cable leaves it when settled). "Pull" keeps pulling while settling. "Pin" makes the cable always pass through the point.
+なじませるあいだ、ケーブルをこの点へ引き寄せます。重さや机に負けると、点から離れます。強さの標準は {0} % で、大きいほど点の近くを通ります。		While settling, the cable is pulled toward this point. Weight or a desk can still move it away. The standard strength is {0} %; larger values keep it closer to the point.
+なじませるあいだ、ケーブルをこの点へ引き寄せます。重さや机に負けると、点から離れます。強さは {0} %（標準は {1} %）で、「詳細」に切り替えると変えられます。		While settling, the cable is pulled toward this point. Weight or a desk can still move it away. Strength is {0} % (standard is {1} %); switch to "Detailed" to change it.
 なじませるあいだ、ケーブルをこの点へ引き寄せます。重さや机に負けると、点から離れます。		While settling, the cable is pulled toward this point. Weight or a desk in the way can move it off the point. 
 ケーブルは必ずこの点を通ります。		The cable always passes through this point. 
 はじめの形をこの点へ寄せるだけです。なじませると、点から離れます。		Only brings the initial shape toward this point. After settling, the cable moves away from it. 
@@ -308,7 +316,7 @@ AI 用ガイドを外せませんでした: {0}		Could not remove the AI guide: 
 今ある中間点・留める点・巻きつけ（あわせて {0} 個）を消して、「{1}」の留めた所の横に留め直します。		This deletes the current waypoints, fastening points and wraps ({0} in total) and fastens again beside the fastenings of "{1}". 
 「{0}」の留めた所の横に、{1} か所で留めました。束ねるのは置くときだけで、あとで「{2}」を直しても、ついて来ません。要らない所は、その点を選んで消せます。		Fastened at {1} points beside the fastenings of "{0}". Bundling happens only when placing; if you edit "{2}" later, this cable does not follow. Select and delete any points you do not need. 
 {0}を「{1}」につなぎました。機材を動かしても、最初の画面で合わせ直せます（つながないときは「外す」）。		Connected {0} to "{1}". If you move the equipment, you can re-fit it from the first screen (use "Detach" if you do not want it connected). 
-{0}は、差し込み口（Scene\\u00A0ビューの水色の丸）から外れた所に置いたので、つないでいません。機材を動かすと、この端は離れます。つなぐときは、「{1}」の枠の「置き直す」を押して、丸の中をクリックします。		{0} was placed outside the socket (the light blue circle in the Scene\\u00A0view), so it is not connected. If you move the equipment, this end will come apart. To connect it, press "Re-place" in the "{1}" box and click inside the circle. 
+{0}は、差し込み口（Scene ビューの水色の丸）から外れた所に置いたので、つないでいません。機材を動かすと、この端は離れます。つなぐときは、「{1}」の枠の「置き直す」を押して、丸の中をクリックします。		{0} was placed outside the socket (the light blue circle in the Scene view), so it is not connected. If you move the equipment, this end will come apart. To connect it, press "Re-place" in the "{1}" box and click inside the circle. 
 Collider がありません		No Collider
 クリックした所ではなく、奥の{0}に置きました。		Placed on {0} behind, not where you clicked. 
 ここには留められません。		Cannot fasten here.
@@ -338,7 +346,7 @@ Collider がありません		No Collider
 止めました		Stopped
 物		objects
 突き抜けたまま保存しますか		Save with the cable passing through?
-ケーブルが{0}を突き抜けています（{1} か所。Scene ビューの赤い印）。\n直すときは「やめる」を押し、赤い印の外側に中間点を足して、「重力でなじませる」を押します。		The cable passes through {0} ({1} places; red marks in the Scene view).\nTo fix it, press "Cancel", add waypoints outside the red marks, then press "Settle with gravity". 
+ケーブルが{0}を突き抜けています（{1} か所。Scene ビューの赤い印）。\n直すときは「やめる」を押し、赤い印の外側に中間点を足して、「重力でなじませる」を押します。		The cable passes through {0} ({1} place(s); red marks in the Scene view).\nTo fix it, press "Cancel", add waypoints outside the red marks, then press "Settle with gravity". 
 このまま保存する		Save anyway
 保存できませんでした。保存先フォルダ（Assets 以下）を確かめてください。		Could not save. Check the save folder (under Assets). 
 「{0}」を保存しました（メッシュのアセットと、シーンのオブジェクト）。シーンのファイルは、いつもどおり Ctrl + S で保存してください。		Saved "{0}" (a mesh asset and a scene object). Save the scene file as usual with Ctrl + S. 
@@ -431,16 +439,15 @@ parent が null です。		parent is null.
 【		[
 】		]
 # --- UI/CableAiGuideMenu.cs
-このプロジェクトに入れる先（クリックで入れる・外す）		Install in this project for (click to install or remove)
+このプロジェクトに入れる先		Install in this project for
+{0}（入れてある・クリックで外す）		{0} (installed, click to remove)
 そのほかの場所…		Other folder…
-AI に渡す文をコピー		Copy prompt for AI
+AI に渡す文をコピー（ガイドの場所を伝える 1 文）		Copy prompt for AI (one sentence that points to the guide)
 AI 用ガイドを入れる		Install AI guide
 このプロジェクトに、次のファイルを作ります。\n\n{0}\n\n中身は、AI 向けのガイドの場所を書いた短いファイルです（本文はパッケージの中にあり、更新しても古くなりません）。\n外すときは、同じ一覧でもう一度クリックします。		This file will be created in this project:\n\n{0}\n\nIt is a short file that says where the guide for AI agents is (the guide itself stays in the package, so it never goes out of date).\nTo remove it, click the same item again.
 入れる		Install
 AI がスキルを読むフォルダを選ぶ（プロジェクトの中）		Choose the folder your AI reads skills from (inside the project)
-AI に渡す文をコピーしました：{0}		Copied the prompt for AI: {0}
-AI 用ガイドを入れました：{0}		Installed the AI guide: {0}
-AI 用ガイドを外しました：{0}		Removed the AI guide: {0}
+AI に渡す文をコピーしました。AI との会話に貼り、続けて頼みたい配線を書きます：{0}		Copied the prompt for AI. Paste it into your conversation with the AI, then add the wiring you want: {0}
 AI 用ガイド		AI guide
 {0} は、このツールが作ったファイルではないので、そのままにしました。		{0} was not made by this tool, so it was left as it is.
 プロジェクトのフォルダの中を選んでください（ほかのプロジェクトや PC 全体には入れません）。		Choose a folder inside this project (the guide is not installed in other projects or for the whole PC).
@@ -492,8 +499,7 @@ AI 用ガイド		AI guide
 シーンにあるケーブル用の Collider を、すべて外す		Remove all cable colliders in the scene
 ケーブル用の Collider をすべて外す		Remove all cable colliders
 シーンにあるケーブル用の Collider（{0} 個）を、すべて外します。		This removes all cable colliders in the scene ({0}). 
-機材の差し込み口に「つなぐ先」を作っておくと、ケーブルの端を置くときにクリックでつながり、機材を動かしたあとも合わせ直せます。		If you create a "Port" at an equipment socket, a cable end connects with one click when you place it, and you can re-fit the cable after moving the equipment. 
-つなぐ先が無くても、ケーブルは作れます。		You can make cables without ports. 
+機材の差し込み口に「つなぐ先」を作っておくと、ケーブルの端を置くときにクリックでつながり、機材を動かしたあとも合わせ直せます。つなぐ先が無くても、ケーブルは作れます。		If you create a "Port" at an equipment socket, a cable end connects with one click when you place it, and you can re-fit the cable after moving the equipment. You can make cables without ports.
 新しく作る		Create new
 合う端子		Matching connector
 これから作るつなぐ先に挿す端子。決めておくと、違う端子のケーブルをつないだときに知らせる。決めなくても作れて、あとから変えられる		The connector that plugs into the ports you create next. If set, you get a notice when a cable with a different connector is connected. Optional; you can change it later
@@ -501,7 +507,7 @@ AI 用ガイド		AI guide
 ここに挿す端子。ほかの端子のケーブルをつなぐと、違うと知らせます。		The connector that plugs in here. You get a notice when a cable with a different connector is connected. 
 Scene でクリックして作る		Click in Scene to create
 押してから、Scene ビューで機材の差し込み口の所をクリックする。クリックした物の子に、つなぐ先ができる		Press, then click an equipment socket in the Scene view. A port is created as a child of the object you clicked
-Scene\\u00A0ビューで、機材の差し込み口の所をクリックします。続けていくつでも作れます。終えるときは、上のボタンをもう一度押すか、Esc\\u00A0を押します。		In the Scene view, click an equipment socket. You can keep creating as many as you like. To finish, press the button above again or press Esc. 
+Scene ビューで、機材の差し込み口の所をクリックします。続けていくつでも作れます。終えるときは、上のボタンをもう一度押すか、Esc を押します。		In the Scene view, click an equipment socket. You can keep creating as many as you like. To finish, press the button above again or press Esc. 
 シーンのつなぐ先（{0}）		Ports in the scene ({0})
 更新		Refresh
 一覧を作り直す		Rebuild the list
@@ -514,11 +520,10 @@ Scene\\u00A0ビューで、機材の差し込み口の所をクリックしま�
 同梱の小物のつなぐ先です。名前と合う端子（電源プラグ）は変えられません。		This port belongs to a bundled prop. Its name and matching connector (power plug) cannot be changed. 
 名前は、入力して Enter で決まります。ここで変えれば、つないであるケーブルはつながったままです。		Type the name and press Enter to apply. If you rename it here, connected cables stay connected. 
 つないであるケーブル		Connected cables
-ここに挿す端子が、合う端子と違うケーブルがあります。ケーブルの端子の形は、ここを変えても変わりません。		Some cables plug in here with a connector that differs from the matching connector. Changing this setting does not change the shape of the cable's connector. 
-ケーブルを開いて端子を選び直し、上書き保存すると、この知らせは消えます。		Open the cable, choose the connector again and save over it to clear this notice. 
+ここに挿す端子が、合う端子と違うケーブルがあります。ケーブルの端子の形は、ここを変えても変わりません。ケーブルを開いて端子を選び直し、上書き保存すると、この知らせは消えます。		Some cables plug in here with a connector that differs from the matching connector. Changing this setting does not change the shape of the cable's connector. Open the cable, choose the connector again and save over it to clear this notice.
 「{0}」を編集する		Edit "{0}"
 Cable Generator のウィンドウで、このケーブルを開く。端の枠に、合う端子に変えるボタンが出る		Open this cable in the Cable Generator window. The end's box shows a button to switch to the matching connector
-水色の矢印が出ている側が、端子を挿す側です。Scene\\u00A0ビューの黄色い輪を回すと、端子の上の向き（黄色い線）を変えられます。HDMI や USB のように、上下のある端子のときに合わせます。{0}		The side with the light blue arrow is where the connector plugs in. Turn the yellow ring in the Scene view to change the connector's up direction (yellow line). Set it for connectors that have a top and bottom, such as HDMI or USB. {0}
+水色の矢印が出ている側が、端子を挿す側です。Scene ビューの黄色い輪を回すと、端子の上の向き（黄色い線）を変えられます。HDMI や USB のように、上下のある端子のときに合わせます。{0}		The side with the light blue arrow is where the connector plugs in. Turn the yellow ring in the Scene view to change the connector's up direction (yellow line). Set it for connectors that have a top and bottom, such as HDMI or USB. {0}
 位置は、Unity の移動ツールで動かせます（いまはケーブルの編集中なので、移動ツールは隠れています。編集を閉じると出ます）。		Move it with Unity's Move tool (the Move tool is hidden now because a cable is being edited; it appears when you close the edit). 
 位置は、Unity の移動ツールで動かせます。		Move it with Unity's Move tool. 
 Scene で見る		View in Scene
@@ -535,8 +540,7 @@ Port: 機材の差し込み口の所をクリックして、つなぐ先を作�
 ここには何もありません。機材の面をクリックしてください。		Nothing here. Click the surface of the equipment. 
 「{0}」に「{1}」を作りました。水色の線が出ている側が、端子を挿す側です。続けてクリックすると、もう 1 つ作ります。終えるときは「Scene でクリックして作る」をもう一度押します。\nケーブルは、Cable Generator のウィンドウで端を置くときに、ここをクリックするとつながります。違う物に付いたときは、Undo（Ctrl+Z）で消せます。		Created "{1}" on "{0}". The side with the light blue line is where the connector plugs in. Click again to create another. To finish, press "Click in Scene to create" again.\nWhen you place a cable end in the Cable Generator window, click here to connect it. If it was attached to the wrong object, remove it with Undo (Ctrl+Z). 
 {0} に作る		Create on {0}
-一覧に無い端子は、自分で用意したメッシュを登録して使えます。登録したものは、ケーブル生成ウィンドウの「端子」で「登録した端子」を選び、		For a connector that is not in the list, you can register your own mesh. To use a registered one, choose "Registered connector" under "Connector" in the Cable Generator window, and 
-すぐ下の「端子の定義」に入れます。		set it in "Connector definition" just below. 
+一覧に無い端子は、自分で用意したメッシュを登録して使えます。登録したものは、ケーブル生成ウィンドウの「端子」で「登録した端子」を選び、すぐ下の「端子の定義」に入れます。		For a connector that is not in the list, you can register your own mesh. To use a registered one, choose "Registered connector" under "Connector" in the Cable Generator window, and set it in "Connector definition" just below.
 新しく登録する		Register new
 ＋ 新しい端子を登録する		+ Register a new connector
 端子の定義を {0} に作る		Create connector definition in {0}

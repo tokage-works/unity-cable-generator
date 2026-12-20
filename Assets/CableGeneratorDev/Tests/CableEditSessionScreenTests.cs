@@ -366,6 +366,43 @@ namespace TokageWorks
         }
 
         [Test]
+        public void Prop_IsPlacedOnTheSurfaceBelow_AndTheNoteSaysWhatToConnect()
+        {
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.transform.SetParent(root.transform);
+            floor.transform.position = new Vector3(120f, -0.5f, 120f);
+            floor.transform.localScale = new Vector3(4f, 1f, 4f);
+            Physics.SyncTransforms();
+            Assert.AreEqual(0f, CableProps.SurfaceBelow(new Vector3(120f, 0.45f, 120f)).y, 1e-4f, "見ている所の中心（宙）ではなく、真下の面に置く");
+            Assert.AreEqual(0.45f, CableProps.SurfaceBelow(new Vector3(300f, 0.45f, 300f)).y, 1e-4f, "下に面が無ければ、そのまま");
+
+            CableProps.Entry brick = System.Array.Find(CableProps.ENTRIES, e => e.prefab == "AcAdapterBrick");
+            string note = CableEditSession.PropPlacedNote(brick);
+            StringAssert.Contains("Port_AC", note);
+            StringAssert.Contains("Port_DC", note);
+            StringAssert.Contains(L.T(CablePresets.FindById("power-standard").name), note);
+            StringAssert.Contains(L.T(CablePresets.FindById("dc-adapter").name), note);
+            Assert.IsNotEmpty(CableEditSession.PropPlacedNote(CableProps.ENTRIES[0]));
+        }
+
+        [Test]
+        public void FacingPort_SnapsEvenWhenTheMouseHitsTheFloorBehind()
+        {
+            // 小物の箱の側面の口は、丸が箱の外にはみ出して見える。そこを押すと光線は奥の床に当たるが、丸の上ならつながる
+            Transform port = new GameObject("Port_DC").transform;
+            port.SetParent(root.transform);
+            port.position = new Vector3(80f, 0.5f, 80f);
+            var facing = new System.Collections.Generic.List<Transform> { port, null };
+            var ray = new Ray(new Vector3(80.01f, 1.5f, 79f), new Vector3(0f, -1f, 1f));
+            Vector3 floor = new Vector3(80.01f, 0f, 80.5f);
+            Assert.AreSame(port, CableSceneQueries.NearestTerminalOnRay(facing, ray, floor, CableSceneHandles.TERMINAL_SNAP_DISTANCE), "丸の中を通る光線なら、奥の床に当たっていてもつなぐ先になる");
+            Vector3 lid = new Vector3(80.01f, 1f, 79.5f);
+            Assert.IsNull(CableSceneQueries.NearestTerminalOnRay(facing, ray, lid, CableSceneHandles.TERMINAL_SNAP_DISTANCE), "マウスの下の面より奥にある口へは、つながない");
+            var beside = new Ray(new Vector3(80.2f, 1.5f, 79f), new Vector3(0f, -1f, 1f));
+            Assert.IsNull(CableSceneQueries.NearestTerminalOnRay(facing, beside, floor, CableSceneHandles.TERMINAL_SNAP_DISTANCE), "丸の外では、つながない");
+        }
+
+        [Test]
         public void Hold_ThreeSteps()
         {
             PlaceMiddle();
@@ -397,6 +434,12 @@ namespace TokageWorks
             {
                 Assert.IsNotEmpty(CableEditSession.HoldNote(hold));
             }
+            // 引き寄せる強さは「かんたん」に欄が無いので、いまの値・標準の値・変える場所を説明に書く
+            StringAssert.Contains("25", CableEditSession.PullNote(0.25f, false));
+            StringAssert.Contains("50", CableEditSession.PullNote(0.25f, false));
+            StringAssert.Contains(L.T("詳細"), CableEditSession.PullNote(0.25f, false));
+            StringAssert.Contains("50", CableEditSession.PullNote(0.25f, true));
+            Assert.IsNotEmpty(CableEditSession.HoldLegend());
         }
 
         [Test]

@@ -156,12 +156,15 @@ namespace TokageWorks
                     if (GUILayout.Button(new GUIContent(L.T(entry.label), L.T(entry.tooltip)), EditorStyles.miniButton))
                     {
                         SceneView view = SceneView.lastActiveSceneView;
-                        GameObject placed = CableProps.Place(entry, view != null ? view.pivot : Vector3.zero, CableMaterialLibrary.Selected);
+                        // 見ている所の中心の、真下の面（床や机）に置く。中心は宙にあることが多く、そのまま置くと浮く
+                        GameObject placed = CableProps.Place(entry, CableProps.SurfaceBelow(view != null ? view.pivot : Vector3.zero), CableMaterialLibrary.Selected);
                         if (placed == null) session.ShowMessage(L.F("{0}のプレハブが見つかりません（{1}）", L.T(entry.label), CableProps.PrefabPath(entry)), MessageType.Warning);
                         else
                         {
                             Selection.activeGameObject = placed;
                             EditorGUIUtility.PingObject(placed);
+                            // 置いたあとに何をするかを知らせる（AC アダプターの箱は、どのケーブルをどの口につなぐかが分からなかった）
+                            session.ShowMessage(CableEditSession.PropPlacedNote(entry), MessageType.Info);
                         }
                         MarkHomeDirty();
                         GUIUtility.ExitGUI();
@@ -212,7 +215,13 @@ namespace TokageWorks
                     && (aiGuideStamp != L.Version || EditorApplication.timeSinceStartup - aiGuideChecked > 1.0)) RefreshAiGuideSummary();
                 Rect button = GUILayoutUtility.GetRect(new GUIContent(aiGuideSummary), EditorStyles.popup);
                 if (EditorGUI.DropdownButton(button, new GUIContent(aiGuideSummary), FocusType.Keyboard, EditorStyles.popup))
-                    CableAiGuideMenu.DropDown(button, () => { RefreshAiGuideSummary(); Repaint(); });
+                    CableAiGuideMenu.DropDown(button, note =>
+                    {
+                        // 入れた・外した結果と、次にすることを画面にも出す（ログだけでは気づかない）
+                        if (note != null) session.ShowMessage(note, MessageType.Info);
+                        RefreshAiGuideSummary();
+                        Repaint();
+                    });
                 CableGuiProbe.Mark("ai-guide");
             }
         }

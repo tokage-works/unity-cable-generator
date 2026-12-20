@@ -34,6 +34,16 @@ namespace TokageWorks
         }
 
         /// <summary>
+        /// 小物を置く場所：point の真下にある面（床や机）。見ている所の中心は宙にあることが多く、そこに置くと小物が浮く。
+        /// 下に Collider の面が無ければ、point のまま
+        /// </summary>
+        internal static Vector3 SurfaceBelow(Vector3 point)
+        {
+            RaycastHit hit;
+            return Physics.Raycast(point + Vector3.up * 0.01f, Vector3.down, out hit, 100f, CableSettings.DEFAULT_COLLISION_MASK, QueryTriggerInteraction.Ignore) ? hit.point : point;
+        }
+
+        /// <summary>
         /// 小物をシーンに置く。マテリアルは種類 kind のものにする（無ければ作る）。Undo で戻せる。
         /// プレハブが見つからなければ null。
         /// </summary>

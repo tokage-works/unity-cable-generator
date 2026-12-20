@@ -17,10 +17,11 @@ namespace TokageWorks
         {
             // メニューの項目の名前で「/」がサブメニューになるのを避けるための、全角の斜線
             "UI/CableCustomizeWindow.cs|／",
+            "UI/CableAiGuideMenu.cs|／",
             // 差し込み口の名前を比べる前に取り除く、全角の空白
             "Services/CablePort.cs|　",
             // 言語の欄に出す、言語の名前。その言語の人が読めるよう、どの言語でも同じ文字で出す
-            "Services/CableEditSession.Screen.cs|Auto / 自動",
+            "Services/CableEditSession.Screen.cs|Auto（自動）",
             "Services/CableEditSession.Screen.cs|日本語",
             "Services/CableEditSession.Screen.cs|简体中文",
             "Services/CableEditSession.Screen.cs|繁體中文",
@@ -99,8 +100,8 @@ namespace TokageWorks
                 "Bare:裸の文",
                 "Bare:穴のある裸の文",
                 "Bare:引数の裸の文",
-                "Wrapped:長い文の前半",
-                "Wrapped:後半",
+// "前半" + "後半" は、実行時と同じく 1 つの文として拾う（分けて拾うと、訳の表と合わない）
+                "Wrapped:長い文の前半後半",
                 "Bare:穴の中の裸の文",
             }, got, string.Join("\n", got));
             Assert.AreEqual(8, entries.First(e => e.text == "裸の文").line);

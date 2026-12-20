@@ -856,10 +856,33 @@ namespace TokageWorks
                     }
                 }
             }
+            // 1.2 の課題（21〜26）：言語を設定どおり（自動）に戻す。26 だけ英語の画面から始める
+            if (number >= 21)
+            {
+                L.Setting = null;
+                L.SetOverride(number == 26 ? "en" : null);
+                // 前の被験者が入れた「AI 用ガイド」を外す
+                foreach (string folder in CableAiGuide.InstalledFolders()) CableAiGuide.Uninstall(folder);
+            }
+            // AC アダプターの課題（21・25）：ミキサーの電源の口を、DC プラグの口にする（シーンは保存しないので、開き直すと戻る）
+            if (number == 21 || number == 25)
+            {
+                foreach (Transform port in CablePort.FindInScene())
+                {
+                    if (port.name.StartsWith(DemoSceneBuilder.PORT_MIXER_POWER)) port.name = "Port_Mixer_DC_In [DC プラグ]";
+                }
+            }
             Physics.SyncTransforms();
 
             switch (number)
             {
+                case 21:
+                case 25:
+                    view.LookAtDirect(new Vector3(0.00f, 0.45f, 0.55f), Quaternion.Euler(22f, 200f, 0f), 1.30f);
+                    break;
+                case 26:
+                    view.LookAtDirect(new Vector3(0.55f, 0.50f, 0.10f), Quaternion.Euler(24f, 200f, 0f), 1.55f);
+                    break;
                 case 8:
                     // 床の電源タップと、机の上のミキサーの背面が両方見える所から
                     view.LookAtDirect(new Vector3(0.00f, 0.45f, 0.55f), Quaternion.Euler(22f, 200f, 0f), 1.30f);
@@ -1086,6 +1109,19 @@ namespace TokageWorks
             return lowest;
         }
 
+        // 中間点ごとの寄せ方（両端と、留める点・巻きつけは除く）
+        private static string DescribeWaypoints(CableData data)
+        {
+            var text = new StringBuilder();
+            for (int i = 1; i < data.controlPoints.Count - 1; i++)
+            {
+                CableControlPoint cp = data.controlPoints[i];
+                if (cp.wrap || cp.fastener != CableFastenerType.None) continue;
+                text.Append("{pinned=" + cp.pinned + " pull=" + cp.pull.ToString("F2") + "}");
+            }
+            return text.Length > 0 ? text.ToString() : "(none)";
+        }
+
         private static string Status()
         {
             var text = new StringBuilder();
@@ -1125,6 +1161,22 @@ namespace TokageWorks
                     " from=" + data.fromPath + " to=" + data.toPath);
             }
             text.AppendLine("savedCount=" + count);
+            // 1.2 の課題の判定：言語、モード、「AI 用ガイド」を入れた先、置いた小物、中間点の寄せ方
+            text.AppendLine("lang=" + L.Current + " setting=" + L.Setting + " detailed=" + EditorPrefs.GetBool("TokageWorks.CableGenerator.Detailed", false));
+            text.AppendLine("aiGuide=[" + string.Join(", ", CableAiGuide.InstalledFolders()) + "]");
+            foreach (GameObject root in EditorSceneManager.GetActiveScene().GetRootGameObjects())
+            {
+                GameObject source = PrefabUtility.GetCorrespondingObjectFromSource(root);
+                string sourcePath = source != null ? AssetDatabase.GetAssetPath(source) : "";
+                if (sourcePath.StartsWith(CablePaths.PropFolder)) text.AppendLine("prop " + root.name + " prefab=" + Path.GetFileNameWithoutExtension(sourcePath) + " pos=" + root.transform.position.ToString("F3"));
+            }
+            foreach (MeshFilter filter in UnityEngine.Object.FindObjectsOfType<MeshFilter>())
+            {
+                if (filter.sharedMesh == null) continue;
+                var data = AssetDatabase.LoadAssetAtPath<CableData>(AssetDatabase.GetAssetPath(filter.sharedMesh));
+                if (data == null || data.controlPoints.Count < 3) continue;
+                text.AppendLine("waypoints " + filter.name + " " + DescribeWaypoints(data));
+            }
             text.AppendLine("cableColliders=" + CableProxyCollider.FindAll().Count);
 
             // つなぐ先（名前が Port で始まる空のオブジェクト）。作った場所と向き、名前、つないであるケーブルの数
@@ -1166,6 +1218,7 @@ namespace TokageWorks
                     int wraps = 0;
                     foreach (CableControlPoint cp in working.controlPoints) if (cp.wrap) wraps++;
                     text.Append(" points=" + working.controlPoints.Count + " wraps=" + wraps + " hasShape=" + working.HasShape);
+                    text.Append(" waypoints=" + DescribeWaypoints(working));
                 }
                 text.AppendLine();
             }

@@ -210,6 +210,23 @@ namespace TokageWorks
             return directionUsed || !CableConnectorBuilder.LExitFollowsPort(working.settings.ResolvedConnector(isStart));
         }
 
+        /// <summary>
+        /// 「AI 用ガイド」を入れた・外したあとに出す知らせ。入れたあとは、次に何をすればよいかまで書く。
+        /// 知らせる結果でなければ（できなかったとき）null
+        /// </summary>
+        internal static string AiGuideNote(CableAiGuide.Result result, string file)
+        {
+            switch (result)
+            {
+                case CableAiGuide.Result.Installed:
+                    return L.F("AI 用ガイドを入れました：{0}\nAI との新しい会話で「このプロジェクトのケーブルを配線して」のように頼むと、AI がこのファイルからガイドを読んで作業します。", file);
+                case CableAiGuide.Result.Removed:
+                    return L.F("AI 用ガイドを外しました：{0} を消しました。", file);
+                default:
+                    return null;
+            }
+        }
+
         /// <summary>最初の画面の「AI 用ガイド」のボタンに出す文。入っている所（プロジェクトからの場所）から作る</summary>
         internal static string AiGuideSummary(IReadOnlyList<string> installedFolders)
         {
@@ -230,7 +247,8 @@ namespace TokageWorks
         {
             switch (language)
             {
-                case L.AUTO: return "Auto / 自動";
+                // 「/」は、一覧でサブメニューの区切りになるので使わない
+                case L.AUTO: return "Auto（自動）";
                 case L.JAPANESE: return "日本語";
                 case "en": return "English";
                 case "zh-CN": return "简体中文";
@@ -833,6 +851,35 @@ namespace TokageWorks
         internal static PointHold HoldOf(CableControlPoint cp)
         {
             return cp.pinned ? PointHold.Fixed : cp.pull > 0f ? PointHold.Pull : PointHold.Guide;
+        }
+
+        /// <summary>小物を置いたあとに出す知らせ。AC アダプターの箱は、つなぐ 2 本のケーブルの種類と口を書く</summary>
+        internal static string PropPlacedNote(CableProps.Entry entry)
+        {
+            if (entry.prefab == "AcAdapterBrick")
+            {
+                return L.F("{0}の箱を、見ている所の下の面に置きました。ケーブルを 2 本つなぎます。1 本目は「{1}」で、コンセントから箱の Port_AC へ。2 本目は「{2}」で、箱の Port_DC から機材へ。",
+                    L.T(entry.label), L.T(CablePresets.FindById("power-standard").name), L.T(CablePresets.FindById("dc-adapter").name));
+            }
+            return L.F("{0}を、見ている所の下の面に置きました。Scene ビューで位置を合わせます。差し込み口は、ケーブルのつなぐ先に使えます。", L.T(entry.label));
+        }
+
+        /// <summary>中間点の一覧の上に 1 度だけ出す、3 つの寄せ方の違い</summary>
+        internal static string HoldLegend()
+        {
+            return L.T("寄せ方：「ガイド」ははじめの形を寄せるだけ（なじませると離れる）。「引き寄せる」はなじませるあいだも寄せ続ける。「固定」は必ずその点を通る。");
+        }
+
+        /// <summary>
+        /// 「引き寄せる」を選んだ点の下に出す説明。いまの強さと標準の値を書き、かんたんでは、強さを変える場所（詳細）も書く
+        /// </summary>
+        internal static string PullNote(float pull, bool detailed)
+        {
+            int percent = Mathf.RoundToInt(pull * 100f);
+            int standard = Mathf.RoundToInt(CableControlPoint.DEFAULT_PULL * 100f);
+            return detailed
+                ? L.F("なじませるあいだ、ケーブルをこの点へ引き寄せます。重さや机に負けると、点から離れます。強さの標準は {0} % で、大きいほど点の近くを通ります。", standard)
+                : L.F("なじませるあいだ、ケーブルをこの点へ引き寄せます。重さや机に負けると、点から離れます。強さは {0} %（標準は {1} %）で、「詳細」に切り替えると変えられます。", percent, standard);
         }
 
         /// <summary>選んでいる段の、1 行の説明</summary>

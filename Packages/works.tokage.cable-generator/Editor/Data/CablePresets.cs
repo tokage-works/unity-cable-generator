@@ -313,7 +313,7 @@ namespace TokageWorks
             },
             new Preset
             {
-                id = "dc-adapter", name = L.N("AC アダプターのコード（DC プラグ）"), category = L.N("電源"), menuNote = L.N("片側だけ端子"),
+                id = "dc-adapter", name = L.N("AC アダプターのコード（DC プラグ）"), category = L.N("電源"), menuNote = L.N("箱から機材へ（箱の側は端子なし）"),
                 apply = s =>
                 {
                     s.diameter = 0.0035f; s.segmentLength = 0.012f; s.bendStiffness = 0.2f; s.shapeMemory = 0.5f;
@@ -378,7 +378,7 @@ namespace TokageWorks
             },
             new Preset
             {
-                id = "dc-adapter-angled", name = L.N("AC アダプターのコード（DC プラグ L字）"), category = L.N("電源"), menuNote = L.N("片側だけ端子"),
+                id = "dc-adapter-angled", name = L.N("AC アダプターのコード（DC プラグ L字）"), category = L.N("電源"), menuNote = L.N("箱から機材へ（箱の側は端子なし）"),
                 apply = s =>
                 {
                     s.diameter = 0.0035f; s.segmentLength = 0.012f; s.bendStiffness = 0.2f; s.shapeMemory = 0.5f;

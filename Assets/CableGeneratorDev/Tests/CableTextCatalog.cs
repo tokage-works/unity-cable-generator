@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -275,17 +276,41 @@ namespace TokageWorks
                 int startLine = line;
                 var sb = new StringBuilder();
                 at++;
-                while (at < src.Length && src[at] != '"')
+                while (true)
                 {
-                    if (src[at] == '\\' && at + 1 < src.Length)
+                    while (at < src.Length && src[at] != '"')
                     {
-                        sb.Append(Unescape(src[at + 1]));
-                        at += 2;
+                        if (src[at] == '\\' && at + 5 < src.Length && src[at + 1] == 'u' && IsHex4(at + 2))
+                        {
+                            // "\u00A0" は、実行時にはその 1 文字になる（表のキーも、その 1 文字で書く）
+                            sb.Append((char)Convert.ToInt32(src.Substring(at + 2, 4), 16));
+                            at += 6;
+                        }
+                        else if (src[at] == '\\' && at + 1 < src.Length)
+                        {
+                            sb.Append(Unescape(src[at + 1]));
+                            at += 2;
+                        }
+                        else sb.Append(src[at++]);
                     }
-                    else sb.Append(src[at++]);
+                    at++;
+                    // "前半" + "後半" は、コンパイルのときに 1 つの文になる。分けて拾うと、表のキーが実行時の文と合わない
+                    int next = at;
+                    while (next < src.Length && char.IsWhiteSpace(src[next])) next++;
+                    if (next >= src.Length || src[next] != '+') break;
+                    next++;
+                    while (next < src.Length && char.IsWhiteSpace(src[next])) next++;
+                    if (next >= src.Length || src[next] != '"') break;
+                    for (int i = at; i < next; i++) if (src[i] == '\n') line++;
+                    at = next + 1;
                 }
-                at++;
                 Add(sb.ToString(), startLine);
+            }
+
+            private bool IsHex4(int from)
+            {
+                for (int i = from; i < from + 4; i++) if (!Uri.IsHexDigit(src[i])) return false;
+                return true;
             }
 
             private static string Unescape(char c)

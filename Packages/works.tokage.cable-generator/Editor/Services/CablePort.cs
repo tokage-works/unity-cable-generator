@@ -65,10 +65,13 @@ namespace TokageWorks
             return null;
         }
 
-        // ツールがつなぐ先の名前の [ ] に書く名前。日本語のときは今までどおり日本語、ほかの言語では英数字の名前（読む側は、どちらでも合う）
+        // ツールがつなぐ先の名前の [ ] に書く名前。日本語のときは今までどおり日本語、ほかの言語では英数字の名前（読む側は、どちらでも合う）。
+        // 「RCA」「HDMI」のように元から英数字の名前は、どの言語でもそのまま書く（英語の画面で「[rca]」と小文字になり、ほかの「[RCA]」とそろわなかった）
         private static string Written(Tag tag)
         {
-            return L.Current == L.JAPANESE ? tag.text : tag.id;
+            if (L.Current == L.JAPANESE) return tag.text;
+            foreach (char c in tag.text) if (c > 0x7E) return tag.id;
+            return tag.text;
         }
 
         /// <summary>

@@ -128,6 +128,7 @@ namespace TokageWorks
 
             // 差し込み口：[ ] の読み方は同じ。日本語でないときは、[ ] に英数字の名前を書く（日本語が読めなくても分かるように）
             Assert.AreEqual("Port [phone]", CablePort.NameFor(CableConnectorType.Phone));
+            Assert.AreEqual("Port [RCA]", CablePort.NameFor(CableConnectorType.Rca), "元から英数字の名前は、英語でも同じ書き方（[rca] にしない）");
             Assert.AreEqual("phone", CablePort.TagOf(CableConnectorType.Phone));
             Assert.AreEqual("phone", CablePort.CanonicalTag("フォーン"), "日本語で書いてある名前も、メニューでは同じ項目として選ばれる");
             Assert.AreEqual("RCA, フォーン", CablePort.CanonicalTag("RCA, フォーン"), "手で書いた組み合わせは、そのまま");
@@ -191,6 +192,19 @@ namespace TokageWorks
             Assert.AreEqual("Save", L.T("保存"));
             Assert.AreEqual("日本語", CableEditSession.LanguageName(L.JAPANESE), "言語の名前は、どの言語でも同じ文字で出す");
             Assert.AreEqual("English", CableEditSession.LanguageName("en"));
+        }
+
+        [Test]
+        public void LanguageNames_DoNotSplitTheMenu()
+        {
+            // 「Auto / 自動」が、言語の一覧で「Auto ▶」に分かれた
+            var languages = new System.Collections.Generic.List<string> { L.AUTO };
+            languages.AddRange(L.Available);
+            foreach (string language in languages)
+            {
+                StringAssert.DoesNotContain("/", CableEditSession.LanguageName(language), language);
+                StringAssert.DoesNotContain("&", CableEditSession.LanguageName(language), language);
+            }
         }
 
         [Test]

@@ -147,6 +147,12 @@ namespace TokageWorks
             return NearestTerminalOnRay(scopes, ray, hitPoint, maxDistance);
         }
 
+        /// <summary>markers のうち、光線から maxDistance 以内でいちばん近いもの。hitPoint（マウスの下の面）より奥のものは選ばない</summary>
+        internal static Transform NearestTerminalOnRay(List<Transform> markers, Ray ray, Vector3 hitPoint, float maxDistance)
+        {
+            return NearestTerminalOnRay(new List<List<Transform>> { markers }, ray, hitPoint, maxDistance);
+        }
+
         internal static Transform NearestTerminalOnRay(List<List<Transform>> scopes, Ray ray, Vector3 hitPoint, float maxDistance)
         {
             Vector3 direction = ray.direction.normalized;

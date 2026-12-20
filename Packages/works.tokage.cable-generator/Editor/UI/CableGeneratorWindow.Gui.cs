@@ -927,6 +927,7 @@ namespace TokageWorks
             int removeCount = 1;
             List<CableFasten.Section> sections = detailed ? null : CableFasten.Sections(cps, working.settings.Radius);
             int sectionIndex = 0;
+            bool holdLegendShown = false;
             for (int i = 1; i < cps.Count - 1; i++)
             {
                 CableControlPoint cp = cps[i];
@@ -1004,6 +1005,12 @@ namespace TokageWorks
                     i = end;
                     continue;
                 }
+                // 3 つの寄せ方の違いは、押す前に分かるよう、最初の中間点の上に 1 度だけ書く（ツールチップは気づかれなかった）
+                if (!holdLegendShown && !cp.wrap && !fastened && !CableFollow.IsValid(cp))
+                {
+                    holdLegendShown = true;
+                    EditorGUILayout.LabelField(CableEditSession.HoldLegend(), EditorStyles.wordWrappedMiniLabel);
+                }
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     bool selected = handles.selectedPoint == i;
@@ -1055,7 +1062,7 @@ namespace TokageWorks
                 if (cp.wrap && detailed) DrawWrap(cp, i);
                 // 「引き寄せる」は新しい考え方なので、選んだときに結果を 1 行で知らせる（ガイドと固定はツールチップ）
                 if (detailed && !cp.wrap && !fastened && !CableFollow.IsValid(cp)) DrawHoldDetailed(cp, i);
-                if (cp.IsPulled) EditorGUILayout.LabelField(" ", CableEditSession.HoldNote(CableEditSession.PointHold.Pull), EditorStyles.wordWrappedMiniLabel);
+                if (cp.IsPulled) EditorGUILayout.LabelField(" ", CableEditSession.PullNote(cp.pull, detailed), EditorStyles.wordWrappedMiniLabel);
             }
             if (remove >= 0)
             {
