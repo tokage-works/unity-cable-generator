@@ -1,6 +1,6 @@
 # Procedural Cable Generator
 
-A Unity editor tool that creates cables which sag naturally over floors and desks. Click the two ends, let gravity and collision settle the shape, and save it as a mesh.
+A Unity editor tool that creates cables that lie along floors and desks and sag naturally. Click the two ends, let gravity and collision settle the shape, and save it as a mesh.
 
 [日本語](README.md) | English
 
@@ -8,7 +8,7 @@ A Unity editor tool that creates cables which sag naturally over floors and desk
 
 After saving, only a MeshFilter and a MeshRenderer stay in the scene. No custom components or scripts are left behind, so the cables work in VRChat worlds as they are.
 
-The window and its log lines are in Japanese or English: choose with "言語 / Language" at the bottom of the window's first screen ("Auto" is English unless Unity itself is set to Japanese). The manual is in Japanese, so this page gives the Japanese button labels next to the English ones. To let an AI agent wire a scene by script, choose your agent (Claude Code; Codex, Antigravity, Cursor) under "AI guide" on the same screen or in `Tools > TokageWorks > AI Guide`: it puts a short pointer file where the agent reads skills, inside this project only.
+The window and its log lines are in Japanese or English: choose with "Language / 言語" at the bottom of the window's first screen ("Auto" is English unless Unity itself is set to Japanese). The manual is in Japanese, so this page gives the Japanese button labels next to the English ones. To let an AI agent wire a scene by script, choose your agent ("Claude Code" or "Codex, Antigravity, Cursor") under "AI guide" on the same screen or in `Tools > TokageWorks > AI Guide`: it puts a short pointer file where the agent reads skills, inside this project only.
 
 ## Requirements
 
@@ -27,7 +27,7 @@ Use any one of these. Each of them installs the tool to `Packages/works.tokage.c
 
 | Method | Steps |
 |---|---|
-| VCC (VRChat Creator Companion, ALCOM) | Add the listing `https://tokage-works.github.io/vpm/index.json`, then add "Procedural Cable Generator" on the project's manage screen |
+| VCC (VRChat Creator Companion, ALCOM) | Add the listing `https://tokage-works.github.io/vpm/index.json`, then add "Procedural Cable Generator" on the project's Manage Project screen |
 | unitypackage | Download the `.unitypackage` from [Releases](https://github.com/tokage-works/unity-cable-generator/releases) and drag it into the Unity window |
 | Unity Package Manager | Enter `https://github.com/tokage-works/unity-cable-generator.git?path=/Packages/works.tokage.cable-generator` in "Add package from git URL" |
 
@@ -48,34 +48,34 @@ Other buttons you will use often:
 |---|---|
 | きれいめ / 無造作 / 輪にして置く | Lay style: Neat / Casual / Coil |
 | 別の形にする | Try another shape |
-| 離れているケーブルを合わせ直す | Re-fit cables whose equipment has been moved |
-| 床や壁に這わせる / テープで留める・クリップで留める | Run straight along a floor or wall: click where the run starts, turns and ends. The cable is fastened there with tape or clips (also every 50 cm in between) and sags only slightly between them |
+| 離れているケーブルを合わせ直す | Re-fit cables whose equipment has been moved ("Re-fit misaligned cables") |
+| 床や壁に這わせる / テープで留める・クリップで留める | Run straight along a floor or wall: click where the run starts, turns and ends. The cable is fastened there with tape or clips (and, by default, every 50 cm in between; change it with "Spacing") and sags only slightly between them |
 | 棒に巻きつける / 棒を 2 か所クリックして追加 | Wrap around a pole: click the pole twice (where the wrap starts and ends) |
-| 区間 1, 区間 2, … | Rows for fastened points in the simple view: one row per straight run on one surface, with the name of the object it is fastened to, its count, a length field and × (remove that run) |
+| 区間 1, 区間 2, … | Rows of fastening points (Section 1, Section 2, …) in the Simple view: one row per straight run on one surface, with the name of the object it is fastened to, its count, a length field and × (remove that run) |
 | …にケーブル用の Collider を付ける | Shown when a click or the cable passes through an object without a collider: adds an EditorOnly "Cable Collider" child so cables can rest on it. Manage them in the "ケーブル用の Collider" tab of `Tools > TokageWorks > Ports and Custom Connectors` |
-| ほかのケーブルと束ねる / Scene でケーブルをクリック | Fasten beside a saved cable that is fastened with tape or clips: click that cable, and this cable gets the same fastened points shifted sideways by the cable widths (for running several cables together down a desk leg or around an edge) |
-| 色 | Color of the cable and plug bodies: black, white, gray, red, blue, yellow, green |
+| ほかのケーブルと束ねる / Scene でケーブルをクリック | "Bundle with another cable" fastens beside a saved cable that is fastened with tape or clips: click that cable, and this cable gets the same fastened points shifted sideways by the cable widths (for running several cables together down a desk leg or around an edge) |
+| 色 | Color of the cable and connector bodies: black, white, gray, red, blue, yellow, green |
 | カール | Coiled cord, like headphone or guitar cables |
 | 3 本並び | Three cords side by side that split into yellow, white and red plugs at each end (AV cable) |
-| ケーブルの出る向き（上・下・左・右） | Which way the cable leaves an L-shaped plug (DC, 3.5 mm mini) |
+| ケーブルの出る向き（上・下・左・右） | Cable exit direction: which way the cable leaves a right-angle connector (DC plug, 3.5 mm mini plug) |
 | たるみ (%) | Slack: extra length added to the path, in percent |
 | 点をつまんで直す | Grab points on the cable and drag them |
-| 突き抜け | Red mark in the Scene view where the cable passes through a collider |
+| 突き抜け | Red mark in the Scene view, and a notice in the window, where the cable passes through an object |
 | ケーブル同士の衝突 | Collision between cables (on by default): a cable does not pass through itself, and a new cable rests on top of saved cables it crosses |
 
 A second window, `Tools > TokageWorks > Ports and Custom Connectors`, is for things you prepare yourself. You do not need it just to make cables.
 
 | Label | Meaning |
 |---|---|
-| 差し込み口（つなぐ先） / Scene でクリックして作る | Ports: click a face of your own equipment to create a socket marker there, so cable ends snap to it |
-| 名前 / 合う端子 | Rename a port, or set which plug fits it. Cables already connected to the port stay connected |
-| 登録した端子 / ＋ 新しい端子を登録する | Custom plugs: register your own mesh as a plug, with a preview for aligning it |
+| つなぐ先（差し込み口） / Scene でクリックして作る | Ports: click a face of your own equipment to create a socket marker there, so cable ends snap to it |
+| 名前 / 合う端子 | Rename a port, or set the connector that fits it. Cables already connected to the port stay connected |
+| 登録した端子 / ＋ 新しい端子を登録する | Custom connectors: register your own mesh as a connector, with a preview for aligning it |
 
 Details are in the [manual](Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.md) (Japanese, with pictures). A version with more figures is at <https://tokage-works.github.io/unity-cable-generator/>.
 
 ### Bundled props
 
-The package includes four models: a 6-outlet power strip, a black household power strip (5 outlets on top and 1 on the end), a cable reel, and an AC adapter brick (the box in the middle of a laptop-style power cord). Place them with "小物を置く" (Place props) on the first screen of the window: "電源タップ" is the power strip, "家庭用タップ" is the household power strip, "ケーブルリール" is the cable reel, and "AC アダプター" is the adapter brick (plug a power cable into `Port_AC`, and start the DC cord from `Port_DC`). Their outlets carry markers (`Port_Outlet1` and so on) that you can set as the "つなぐ先" (Connect to) of a cable end. For your own equipment, add an empty child object where the socket is (+Z pointing out) and it works as a marker too. Put the expected connector in its name, such as `Port_In [HDMI]`, and the window warns you when a cable with a different connector is connected. Props placed this way get a "Cable Collider" (EditorOnly), so cables rest on them.
+The package includes four models: a 6-outlet power strip, a black household power strip (5 outlets on top and 1 on the end), a cable reel, and an AC adapter brick (the box in the middle of a laptop-style power cord). Place them with "小物を置く" (Place props) on the first screen of the window: "電源タップ" (Power strip) is the power strip, "家庭用タップ" (Household power strip) is the household power strip, "ケーブルリール" (Cable reel) is the cable reel, and "AC アダプター" (AC adapter) is the adapter brick (plug a power cable into `Port_AC`, and start the DC cord from `Port_DC`). Their outlets carry markers (`Port_Outlet1` and so on) that you can set as the "つなぐ先" (Port) of a cable end. For your own equipment, add an empty child object where the socket is (+Z pointing out) and it works as a marker too. Put the expected connector in its name, such as `Port_In [HDMI]`, and the window warns you when a cable with a different connector is connected. Props placed this way get a "Cable Collider" (EditorOnly), so cables rest on them.
 
 ![The bundled power strip, household power strip, and cable reel](Packages/works.tokage.cable-generator/Manual/Images~/props.jpg)
 
@@ -86,8 +86,8 @@ This repository is a project that opens directly in Unity 2022.3.
 | Folder | Contents |
 |---|---|
 | `Packages/works.tokage.cable-generator` | The package that is distributed |
-| `Assets/CableGeneratorDev` | Tests, scenes for checking behavior, and the scene and direction scripts for the demo video (not included in releases). `Tests/Fixtures` holds a scene and cables made with a released version, for compatibility checks |
-| `promo` | Where the Booth, SNS and demo-video materials live ([index](promo/README.md), Japanese). Only the storyboard and the index are in the repository; images, videos and draft texts are kept locally |
+| `Assets/CableGeneratorDev` | Tests, scenes for checking behavior, and the scene and staging scripts for the demo video (not included in releases). `Tests/Fixtures` holds a scene and cables made with a released version, for compatibility checks |
+| `promo` | Where the Booth, social media and demo-video materials live ([index](promo/README.md), Japanese). Only the storyboard and the index are in the repository; images, videos and draft texts are kept locally |
 | `tools` | A script that builds the `.unitypackage`, a script that builds the HTML manual (figures and page skeleton in `tools/manual`), a script that records the demo video, and a script that makes the fixtures (`tools/fixtures`) |
 
 The package code (`Packages/works.tokage.cable-generator/Editor`) is split into folders by role. A folder uses the ones below it, never the other way round.
@@ -113,6 +113,8 @@ Unity.exe -batchmode -projectPath . -runTests -testPlatform EditMode -testResult
 `Tests/Golden` records the generated shapes (76 cases across presets, layouts, connectors and so on), the result of reading the fixture cables, the list of public types and members, and the undo of each operation (its name and what one undo restores); the tests compare against those records. After an intended change, run with the environment variable `CABLE_GOLDEN_RECORD=1` to record them again.
 
 The demo video is recorded with `pwsh tools/record-demo.ps1 -Cut 4` (`-All` for every cut), which operates Unity automatically while recording. It needs Windows and ffmpeg. The cuts are described in the [storyboard](promo/video/storyboard.md) (Japanese). The 1.1.0 video and promo images are made without screen recording: run `PromoShots.ShootAll` (stills) and `PromoShots.ShootVideo` (video frames) in batch mode, then assemble them with `booth_slides.py`, `sns_images.py` and `promo_video.py` in `tools/promo/` (steps are in the storyboard). The three Booth images that show the editor are built from Unity screenshots taken with `tools/ux-probe.ps1`, passed to `booth_two_clicks.py`, `booth_refit.py` and `booth_slides.py`.
+
+`pwsh tools/ux-probe.ps1 shot` (and other commands such as `click X Y`) returns an image of the open Unity window and operates it without moving the cursor. It was used to let an AI agent that did not know the tool operate it and find where people get lost. The commands are listed at the top of the script.
 
 Edit the manual in Markdown, then rebuild the HTML with `python tools/build-manual-html.py`. Figures that only the HTML has live in `tools/manual/figures.html` and go where the Markdown has `<!-- fig:name -->`. The Markdown conventions the build understands (parts with `<!-- part: … -->`, collapsible `<details>`, the "added in 1.1.0" badge with `<!-- new -->` at the end of a heading, and so on) are listed at the top of the script. The build warns about in-page links with no target. Window screenshots are cropped from UxProbe captures with `python tools/manual/shots.py <capture folder>`. When the manual HTML lands on `main`, `.github/workflows/pages.yml` publishes it to GitHub Pages (once Settings > Pages > Source is set to "GitHub Actions").
 

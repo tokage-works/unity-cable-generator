@@ -214,7 +214,7 @@ namespace TokageWorks
                 }
                 using (new EditorGUI.DisabledScope(attached == 0))
                 {
-                    if (GUILayout.Button(new GUIContent(L.T("外す"), L.T("選んでいる物と、その子に付いているケーブル用の Collider を外す")), GUILayout.Height(24f), L.Width(60f, L.T("外す"))))
+                    if (GUILayout.Button(new GUIContent(L.T("外す", "Collider"), L.T("選んでいる物と、その子に付いているケーブル用の Collider を外す")), GUILayout.Height(24f), L.Width(60f, L.T("外す", "Collider"))))
                     {
                         int removed = 0;
                         foreach (GameObject go in selected) removed += CableProxyCollider.Remove(go);
@@ -255,7 +255,7 @@ namespace TokageWorks
             {
                 GUILayout.FlexibleSpace();
                 if (GUILayout.Button(new GUIContent(L.T("すべて外す"), L.T("シーンにあるケーブル用の Collider を、すべて外す")), L.Width(90f, L.T("すべて外す"))) &&
-                    EditorUtility.DisplayDialog(L.T("ケーブル用の Collider をすべて外す"), L.F("シーンにあるケーブル用の Collider（{0} 個）を、すべて外します。", proxies.Count), L.T("外す"), L.T("やめる")))
+                    EditorUtility.DisplayDialog(L.T("ケーブル用の Collider をすべて外す"), L.F("シーンにあるケーブル用の Collider（{0} 個）を、すべて外します。", proxies.Count), L.T("外す", "Collider"), L.T("やめる")))
                 {
                     foreach (GameObject proxy in proxies) Undo.DestroyObjectImmediate(proxy);
                     Physics.SyncTransforms();
