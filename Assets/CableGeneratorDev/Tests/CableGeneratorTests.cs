@@ -3258,6 +3258,87 @@ namespace TokageWorks
         }
 
         [Test]
+        public void Describe_TellsWhatACableAndThePortsAre()
+        {
+            GameObject root = null, go = null;
+            try
+            {
+                CableBackup.RootFolder = BACKUP_FOLDER;
+                Transform from, to;
+                CableData asset;
+                go = BakeLinkedCable("TestDescribe", out root, out from, out to, out asset);
+                to.name = "PortB [rca]";
+                asset.toPath = CableAutoRouter.GetPath(to);
+                var spare = new GameObject("Port_Spare").transform;
+                spare.SetParent(root.transform, false);
+                spare.position = new Vector3(40f, 0.3f, 41f);
+
+                // ケーブル：保存した中身と、端がつなぐ先に合っているか
+                Assert.IsNull(CableAutoRouter.Describe(root), "保存済みのケーブルでなければ null");
+                Assert.IsNull(CableAutoRouter.Describe(null));
+                CableInfo info = CableAutoRouter.Describe(go);
+                Assert.IsNotNull(info);
+                Assert.AreSame(go, info.cable);
+                Assert.AreEqual(asset.fromPath, info.fromPath);
+                Assert.AreSame(from, info.from);
+                Assert.AreSame(to, info.to);
+                Assert.AreEqual(asset.settings.cableLength, info.length, 1e-5f);
+                Assert.AreEqual(asset.settings.startConnector, info.startConnector);
+                Assert.AreEqual(0, info.fasteners);
+                Assert.AreEqual(0, info.wraps);
+                Assert.AreEqual(asset.controlPoints.Count - 2, info.waypoints.Length);
+                Assert.Less(Vector3.Distance(from.position, info.startWorld), 0.002f);
+                Assert.That(info.startGap, Is.InRange(0f, 0.002f));
+                Assert.That(info.endGap, Is.InRange(0f, 0.002f));
+                Assert.IsTrue(info.EndsMatch, info.line);
+                StringAssert.Contains("TestDescribe", info.line);
+
+                List<CableInfo> under = CableAutoRouter.DescribeUnder(null);
+                Assert.IsTrue(under.Exists(c => c.cable == go));
+                Assert.AreEqual(0, CableAutoRouter.DescribeUnder(root.transform).Count, "ケーブルは親の下に無い");
+
+                // つなぐ先：パス、合う端子、つないであるケーブル
+                List<CablePortInfo> ports = CableAutoRouter.ListPorts(root.transform);
+                Assert.AreEqual(3, ports.Count);
+                CablePortInfo b = ports.Find(p => p.port == to);
+                Assert.AreEqual(CableAutoRouter.GetPath(to), b.path);
+                Assert.AreEqual("rca", b.tag);
+                CollectionAssert.Contains(b.connectors, CableConnectorType.Rca);
+                Assert.IsTrue(b.InUse);
+                CollectionAssert.Contains(b.cables, go);
+                Assert.Less(Vector3.Distance(to.forward, b.outward), 1e-4f);
+                CablePortInfo s = ports.Find(p => p.port == spare);
+                Assert.IsFalse(s.InUse);
+                Assert.AreEqual(0, s.connectors.Length);
+                Assert.AreEqual(string.Empty, s.tag);
+                Assert.IsTrue(CableAutoRouter.ListPorts().Exists(p => p.port == spare), "root を省くとシーンの全部");
+
+                // 動かすと、端のずれに出る。作り直すと、動いた量が結果に入り、ずれは消える
+                to.position += Vector3.up * 0.4f;
+                CableInfo moved = CableAutoRouter.Describe(go);
+                Assert.AreEqual(0.4f, moved.endGap, 0.01f);
+                Assert.IsFalse(moved.EndsMatch);
+                CableAutoRouter.Report done = CableAutoRouter.RegenerateAllReport(new List<GameObject> { go, root }, text => true);
+                Assert.AreEqual(1, done.Count(CableAutoRouter.ResultKind.Rebuilt), done.text);
+                Assert.AreEqual(1, done.Count(CableAutoRouter.ResultKind.Skipped));
+                Assert.AreEqual(0, done.Count(CableAutoRouter.ResultKind.Failed));
+                Assert.AreEqual(0.4f, done.results[0].endMoved, 0.01f);
+                Assert.AreEqual(0f, done.results[0].startMoved, 0.002f);
+                Assert.IsTrue(CableAutoRouter.Describe(go).EndsMatch);
+                CableAutoRouter.Result same = CableAutoRouter.RegenerateReport(go, true);
+                Assert.AreEqual(CableAutoRouter.ResultKind.Unchanged, same.kind);
+                Assert.AreEqual(0f, same.endMoved);
+            }
+            finally
+            {
+                if (go != null) Object.DestroyImmediate(go);
+                AssetDatabase.DeleteAsset(TEMP_FOLDER);
+                if (root != null) Object.DestroyImmediate(root);
+                CleanBackup();
+            }
+        }
+
+        [Test]
         public void PresetMenu_GivesTheLabelWithoutTheCategory()
         {
             int[] typeOfItem;

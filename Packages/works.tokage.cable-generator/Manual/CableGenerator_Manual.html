@@ -2430,6 +2430,8 @@ Debug.Log(result);</code></pre>
 <tbody>
 <tr><td><code>Connect(接続, 保存先フォルダ, 親, out メッセージ)</code></td><td>1 本だけ作る</td></tr>
 <tr><td><code>RegenerateUnder(親)</code></td><td>親の下にあるケーブルを、すべてつなぐ先に合わせて作り直す</td></tr>
+<tr><td><code>Describe(ケーブル)</code>・<code>DescribeUnder(親)</code></td><td>保存済みのケーブルの中身を返す（端子、全長、つなぐ先、端のずれ、留め具と巻きつけの数、中間点）。読むだけで、何も変えない </td></tr>
+<tr><td><code>ListPorts(親)</code></td><td>シーンのつなぐ先を一覧にする（階層パス、合う端子、位置と向き、つないであるケーブル）。親を省くとシーンの全部 </td></tr>
 <tr><td><code>RewritePaths(ケーブル, 古いパスの先頭, 新しいパスの先頭, exact)</code></td><td>つなぐ先を別の親へ移したあと、記録したパスを書き換える（形は作り直さない）。4 つ目の <code>exact</code> は省ける。<code>true</code> にすると、パスの全体が同じ端だけを書き換える（つなぐ先 1 つの名前を変えたとき用。<code>Port_In</code> を変えても <code>Port_In2</code> は変わらない）</td></tr>
 </tbody></table></div>
 <ul>

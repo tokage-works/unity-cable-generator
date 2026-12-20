@@ -196,6 +196,20 @@ namespace TokageWorks
         /// <summary>見立てのとおりに実行する。上書きの前に、アセットを控えに加える（控えを始めるのは呼び出し側）</summary>
         private static CableAutoRouter.Result Execute(CableAutoRouter.RegeneratePlan plan)
         {
+            // 端がどれだけ離れていたかは、書き換える前の見立てから取る
+            float startMoved = plan.start != null && plan.start.terminal != null ? plan.start.distance : 0f;
+            float endMoved = plan.end != null && plan.end.terminal != null ? plan.end.distance : 0f;
+            CableAutoRouter.Result result = ExecutePlan(plan);
+            if (result.Changed)
+            {
+                result.startMoved = startMoved;
+                result.endMoved = endMoved;
+            }
+            return result;
+        }
+
+        private static CableAutoRouter.Result ExecutePlan(CableAutoRouter.RegeneratePlan plan)
+        {
             string message = plan.note;
             string label = plan.Label;
             if (plan.kind == CableAutoRouter.RegenerateKind.Skip) return CableAutoRouter.Make(plan.cable, CableAutoRouter.ResultKind.Skipped, L.F("{0}: スキップ → {1}", label, message), message);

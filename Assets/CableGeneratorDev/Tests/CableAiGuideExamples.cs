@@ -132,5 +132,21 @@ internal static class CableAiGuideExamples
         port.rotation = Quaternion.LookRotation(outward, Mathf.Abs(outward.y) > 0.9f ? Vector3.forward : Vector3.up);
         return port;
     }
+
+    public static void Inspect()
+    {
+        // つなぐ先：階層パス、合う端子の印、位置と外への向き、つないであるケーブル
+        foreach (CablePortInfo p in CableAutoRouter.ListPorts())
+        {
+            Debug.Log(p.path + " tag=" + p.tag + " position=" + p.position + " outward=" + p.outward + " inUse=" + p.InUse);
+        }
+        // ケーブル：端子、全長、留め具と巻きつけの数、端がつなぐ先に合っているか
+        GameObject parent = GameObject.Find("Booth/Cables");
+        foreach (CableInfo c in CableAutoRouter.DescribeUnder(parent != null ? parent.transform : null))
+        {
+            if (c.EndsMatch) Debug.Log(c.line);
+            else Debug.LogWarning(c.line); // 端がつなぐ先からずれている（機材を動かしたあとなど）
+        }
+    }
 }
 #endif

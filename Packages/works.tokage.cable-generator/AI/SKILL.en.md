@@ -13,9 +13,9 @@ This is the English version of `SKILL.md`. The window and its log lines are in E
 
 ## Steps
 
-1. Look at the scene. Collect the hierarchy paths of the equipment and of the ports (markers placed at sockets).
+1. Look at the scene. Collect the hierarchy paths of the equipment and of the ports (markers placed at sockets); `CableAutoRouter.ListPorts()` lists them.
 2. Write an array of `CableConnection` and pass it to `CableAutoRouter.ConnectAllReport`.
-3. Read the returned `Report`. Fix failures and notices, then pass it again.
+3. Read the returned `Report`. Fix failures and notices, then pass it again. `CableAutoRouter.Describe(cable)` tells what a finished cable is.
 4. Save the scene.
 
 ## Running code in Unity
@@ -38,6 +38,27 @@ A port is an empty object (a Transform only, no children) placed at a socket of 
 - If the equipment has no port, make one first: `new GameObject("Port_Power")` as a child of the equipment, positioned and oriented as above. A name that starts with `Port` also shows up in the window's list.
 - Writing the matching connector in the name, like `Port_Out [hdmi]`, lets the tool warn people when a cable with a different connector is plugged in. Wall outlets and power strip sockets are `ac-plug`, which fits flat 2P and grounded 2P plugs and the body of an AC adapter. Names you can write: `rca`, `usb-a`, `usb-b`, `usb-c`, `xlr-male`, `xlr-female`, `phone`, `mini-plug`, `ac-plug`, `iec-c13`, `iec-c14`, `c-type-30a`, `dc-plug`, `hdmi`, `lan`, `speakon`, `dmx-male`, `dmx-female`, `bnc`, `vga`, `dvi`, `dsub25`, `centronics`.
 - A cable remembers its ports by hierarchy path. Renaming or re-parenting a port afterwards breaks rebuilding (use `CableAutoRouter.RewritePathsReport` to rewrite the paths).
+
+### Ports without a connector mark
+
+A port whose name has no mark like `[rca]` accepts anything. Choose the usual connector from the kind of equipment, and say in your report when you guessed.
+
+| Port | Usual cable | Preset and direction |
+|---|---|---|
+| Microphone → mixer mic input | XLR | `xlr`, from is the microphone |
+| Mixer main out → powered speaker or amplifier | XLR (sometimes phone) | `xlr`, from is the mixer |
+| Amplifier → passive speaker | speakON | `speakon` |
+| Player, CDJ, turntable → DJ mixer | RCA, two cables for left and right | two `rca` (right `Red`, left `White`) |
+| Guitar, keyboard → amplifier or mixer | Phone | `phone`, `guitar-curl` |
+| Headphones | Mini plug or phone | `headphone-curl` |
+| Lighting desk → fixture, fixture → next fixture | DMX | `dmx`, from is the receiving side (the fixture's input) |
+| PC, playback device → monitor or projector | HDMI | `hdmi` |
+| PC → audio interface or controller | USB | `usb-a-b`, from is the PC |
+| PC, equipment → hub or router | LAN | `lan` |
+| Outlet, power strip → power inlet of larger equipment | Power cable | `power-standard`, from is the outlet |
+| Outlet, power strip → small equipment or a laptop | AC adapter | `ac-adapter-wall`, from is the outlet |
+
+With XLR, the female plug goes into the side that sends the signal (microphone, mixer output). `xlr` has the female plug at the start, so make from the sending side. DMX is the opposite: the female plug goes into the receiving side. Treat a speaker as powered when it has a power inlet (or a power cable), passive when it has none. When you cannot tell, ask the person or say in your report which one you chose.
 
 ## Smallest example: connect two pieces of equipment
 
@@ -121,7 +142,7 @@ In batch mode, open the scene first and save at the end.
 | `waypointFastener`, `waypointNormal` | `"Tape"` or `"Clip"` fastens the cable to a surface at that point. Give a point on the surface in `waypoints`. `waypointNormal` is the surface normal; without it the surface faces up (floor or desk) |
 | `fastenInterval` | Above 0, fastens at this interval (m) between fastening points that lie in a straight line |
 | `fastenTapeColor` | Tape color: `White`, `Black`, `Silver` |
-| `wraps` | Wraps around poles (array of `CableWrapSpec`): `axisStart`, `axisEnd` (two points on the pole's axis, in world space; either order works, the wrap starts from the side the cable comes from), `rodRadius` (pole radius), `turns` (0 decides from the length; negative reverses), `jitter` (unevenness 0 to 1, default 0.3) |
+| `wraps` | Wraps around poles (array of `CableWrapSpec`): `axisStart`, `axisEnd` (two points on the pole's axis, in world space; either order works, the wrap starts from the side the cable comes from; the two ends of the stretch to wrap are enough, not the whole pole), `rodRadius` (pole radius), `turns` (0 decides from the length; negative reverses), `jitter` (unevenness 0 to 1, default 0.3) |
 | `bundleWithPath` | Hierarchy path of a saved cable to bundle with. Fastens next to that cable's fastening points. `waypoints` are not used |
 | `startConnector`, `endConnector` | Connector overrides (list below) |
 | `connectorColor` | Connector ring color: `Red`, `White`, `Yellow`, `Black` |
@@ -255,6 +276,50 @@ The center of a face is taken from the visible box of the equipment (`Renderer.b
     }
 ```
 
+## Example: look at the scene and check finished cables
+
+Both only read; nothing is changed. Use them to collect ports before wiring, and to check after making or rebuilding cables.
+
+```csharp
+    [MenuItem("Tools/Inspect Cables")]
+    public static void Inspect()
+    {
+        // ports: hierarchy path, connector mark, position and outward direction, cables plugged in
+        foreach (CablePortInfo p in CableAutoRouter.ListPorts())
+        {
+            Debug.Log(p.path + " tag=" + p.tag + " position=" + p.position + " outward=" + p.outward + " inUse=" + p.InUse);
+        }
+        // cables: connectors, length, number of fasteners and wraps, whether the ends sit on their ports
+        GameObject parent = GameObject.Find("Booth/Cables");
+        foreach (CableInfo c in CableAutoRouter.DescribeUnder(parent != null ? parent.transform : null))
+        {
+            if (c.EndsMatch) Debug.Log(c.line);
+            else Debug.LogWarning(c.line); // an end is off its port (for example after equipment was moved)
+        }
+    }
+```
+
+| `CablePortInfo` | Meaning |
+|---|---|
+| `path` | Hierarchy path; can be written as is into `fromPath` / `toPath` |
+| `tag`, `connectors` | The text inside [ ] in the name, and the connectors that fit (empty without a mark) |
+| `position`, `outward` | Position and outward direction (world space) |
+| `cables`, `InUse` | Cables plugged in, and whether there is at least one |
+
+`ListPorts(device.transform)` returns only the ports under it. A port is an empty object without children whose name starts with `Port`.
+
+| `CableInfo` | Meaning |
+|---|---|
+| `fromPath`, `toPath`, `from`, `to` | Recorded ports, and the Transforms found now (null when not found) |
+| `startConnector`, `endConnector` | Connectors at both ends |
+| `length`, `diameter` | Length and thickness (m) |
+| `fasteners`, `wraps` | Number of fastened points and of wraps around poles |
+| `waypoints` | Points between the ends (world space) |
+| `startWorld`, `endWorld` | Positions of both ends (world space) |
+| `startGap`, `endGap`, `EndsMatch` | Distance between each end and its port (m; -1 when not found), and whether both ends sit on their ports |
+
+`CableAutoRouter.Describe(cable)` returns one cable (null when it is not a saved cable).
+
 ## Reading the result
 
 | Look at | Meaning |
@@ -262,10 +327,12 @@ The center of a face is taken from the visible box of the equipment (`Renderer.b
 | `report.Ok` | No failures and not cancelled |
 | `report.cancelled` | Nothing was changed because confirmation was not given (the reason is in `report.text`); for example, rebuilding with null as the confirm function |
 | `report.text` | The lines of all cables (`result.line`) joined with line breaks, for showing to a person |
+| `report.Count(kind)` | Number of results of that kind (for example `report.Count(CableAutoRouter.ResultKind.Rebuilt)`) |
 | `report.results[i]` | Result per cable, in the order given |
 | `result.kind` | `Made`, `Rebuilt`, `Nudged` (only the ends moved), `Rewritten`, `Unchanged`, `Skipped`, `Failed`, `Held` (stopped because it needs confirmation) |
 | `result.cable` | GameObject of the cable. null on failure |
 | `result.line`, `result.message` | One-line text, and the reason or notice |
+| `result.startMoved`, `result.endMoved` | On a rebuild, how far each end was from its port (m). 0 otherwise |
 
 ## Common failures
 
@@ -285,7 +352,7 @@ The center of a face is taken from the visible box of the equipment (`Renderer.b
 - After moving equipment, `CableAutoRouter.RegenerateUnderReport(parent, text => { Debug.Log(text); return true; })` rebuilds the cables under the parent to fit their ports. Thickness, connectors and color stay as made; only the route and length are decided again. Cables that did not move come back as `Unchanged`. Waypoints (`waypoints`) and wrap axes stay at the world positions written when the cable was made; they do not follow the equipment. To change where a cable passes, delete that cable and make it again with new waypoints.
 - The second argument is a confirm function. When an end of some cable moves 1 cm or more, it is called once with a text saying which cables move and how far (all cables in one text, joined with line breaks); return true to rebuild. With null there is no way to confirm, so nothing is changed and `report.cancelled` is true (`results` is empty). When a person asked for the rebuild, log the text and return true.
 - Making a cable again with the same `name` makes a second cable, and its asset gets a number like `Name 1.asset` (the earlier asset is not overwritten). To redo, delete the earlier object and asset first.
-- Only a `MeshFilter` and a `MeshRenderer` stay in the scene. Port paths and waypoints are kept in the saved asset (`CableData`). To inspect it, use `CableAssetBaker.TryFindAsset(cable, out CableData data)` and read `data.controlPoints` (fastening points have `fastener` other than `CableFastenerType.None`; wrap points have `wrap` true; `position` is relative to the cable's GameObject, so use `cable.transform.TransformPoint` for world space), `data.settings.cableLength` (length) and `data.settings.startConnector` / `endConnector` (connectors).
+- Only a `MeshFilter` and a `MeshRenderer` stay in the scene. Port paths and waypoints are kept in the saved asset (`CableData`). `CableAutoRouter.Describe(cable)` tells what is in it (example above). For more detail, use `CableAssetBaker.TryFindAsset(cable, out CableData data)` and read `data.controlPoints` (fastening points have `fastener` other than `CableFastenerType.None`; wrap points have `wrap` true; `position` is relative to the cable's GameObject, so use `cable.transform.TransformPoint` for world space), `data.settings.cableLength` (length) and `data.settings.startConnector` / `endConnector` (connectors).
 - Where there are two sockets each, like left and right RCA, make two cables (`av-rca` is one cable with three connectors). Set the connector band color with `connectorColor` (`Red` for right, `White` for left).
 - A cable that a person opened and saved in the window is rebuilt from the shape saved there from then on.
 - Details are in appendix D of `Manual/CableGenerator_Manual.md` in the package (Japanese).

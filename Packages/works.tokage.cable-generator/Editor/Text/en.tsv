@@ -440,6 +440,12 @@ parent が null です。		parent is null.
 # --- Services/CableSceneQueries.cs
 仮の床		Stand-in floor
 高さ 0 の平面		Plane at height 0
+# --- Services/CableSceneReport.cs
+{0}: 全長 {1:0.00} m、端子 {2} → {3}、中間点 {4}、留め具 {5}、巻きつけ {6}、端のずれ {7} / {8}		{0}: length {1:0.00} m, connectors {2} → {3}, waypoints {4}, fasteners {5}, wraps {6}, end gap {7} / {8}
+つなぐ先なし		no port
+つなぐ先が見つからない		port not found
+{0}（合う端子: {1}、つないであるケーブル: {2}）		{0} (matching connector: {1}, cables: {2})
+決まっていない		not set
 # --- Text/L.cs
 【		[
 】		]

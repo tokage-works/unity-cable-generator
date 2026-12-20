@@ -11,9 +11,9 @@ description: Unity のエディター拡張「Procedural Cable Generator」（To
 
 ## 進め方
 
-1. シーンを調べる。機材と、つなぐ先（差し込み口の目印）の階層パスを集める。
+1. シーンを調べる。機材と、つなぐ先（差し込み口の目印）の階層パスを集める（`CableAutoRouter.ListPorts()` で一覧にできる）。
 2. `CableConnection` の配列を書き、`CableAutoRouter.ConnectAllReport` に渡す。
-3. 返った `Report` を見る。失敗と知らせを読み、直して、もう一度渡す。
+3. 返った `Report` を見る。失敗と知らせを読み、直して、もう一度渡す。できたケーブルの中身は `CableAutoRouter.Describe(ケーブル)` で確かめられる。
 4. シーンを保存する。
 
 ## Unity でコードを動かす
@@ -36,6 +36,27 @@ description: Unity のエディター拡張「Procedural Cable Generator」（To
 - つなぐ先が無い機材には、先に作ります。`new GameObject("Port_Power")` を機材の子にして、位置と向きを上のとおりに合わせます（下に例があります）。名前を `Port` で始めると、ウィンドウの一覧にも出ます。
 - 名前に `[hdmi]` のように合う端子を書くと、違う端子のケーブルをつないだときに人に知らせが出ます（`Port_Out [hdmi]`）。壁のコンセントや電源タップの口は `ac-plug` で、平行 2P・接地 2P のプラグにも、AC アダプターの本体にも合います。書ける名前：`rca`、`usb-a`、`usb-b`、`usb-c`、`xlr-male`、`xlr-female`、`phone`、`mini-plug`、`ac-plug`、`iec-c13`、`iec-c14`、`c-type-30a`、`dc-plug`、`hdmi`、`lan`、`speakon`、`dmx-male`、`dmx-female`、`bnc`、`vga`、`dvi`、`dsub25`、`centronics`。
 - ケーブルは、つなぐ先を階層パスで覚えます。作ったあとに名前や親を変えると、作り直せなくなります（変えたときは `CableAutoRouter.RewritePathsReport` でパスを書き換える）。
+
+### 合う端子の印が無い口
+
+名前に `[rca]` のような印が無い口は、何をつないでもよい口です。機材の種類から、ふつうの端子を選びます。推測で選んだときは、報告にそう書きます。
+
+| 口 | ふつうのケーブル | プリセットと向き |
+|---|---|---|
+| マイク → ミキサーのマイク入力 | XLR | `xlr`。from がマイク |
+| ミキサーのメイン出力 → 電源の要るスピーカー（パワード）やアンプ | XLR（フォーンのこともある） | `xlr`。from がミキサー |
+| アンプ → 電源の要らないスピーカー（パッシブ） | スピコン | `speakon` |
+| プレーヤー・CDJ・ターンテーブル → DJ ミキサー | RCA の左右 2 本 | `rca` を 2 本（右は `Red`、左は `White`） |
+| ギター・キーボード → アンプやミキサー | フォーン | `phone`、`guitar-curl` |
+| ヘッドホン | ミニプラグかフォーン | `headphone-curl` |
+| 照明の卓 → 灯体、灯体 → 次の灯体 | DMX | `dmx`。from が受ける側（灯体の入力） |
+| PC・再生機 → モニターやプロジェクター | HDMI | `hdmi` |
+| PC → オーディオインターフェースやコントローラー | USB | `usb-a-b`。from が PC |
+| PC・機材 → ハブやルーター | LAN | `lan` |
+| コンセント・タップ → 大きめの機材の電源 | 電源ケーブル | `power-standard`。from がコンセント |
+| コンセント・タップ → 小さい機材やノートパソコンの電源 | AC アダプター | `ac-adapter-wall`。from がコンセント |
+
+XLR は、信号を出す側（マイク、ミキサーの出力）にメスを挿します。`xlr` は始点がメスなので、from を出す側にします。DMX は逆で、受ける側にメスを挿します。スピーカーは、電源の口（や電源ケーブル）があればパワード、無ければパッシブと見ます。分からなければ、人に聞くか、選んだほうを報告に書きます。
 
 ## いちばん小さい例：機材どうしをつなぐ
 
@@ -119,7 +140,7 @@ public static class WireBooth
 | `waypointFastener`・`waypointNormal` | `"Tape"` か `"Clip"` を入れた点は、面に留める。その点の `waypoints` には面の上の点を入れる。`waypointNormal` は面の法線で、書かなければ上向きの面（床や机） |
 | `fastenInterval` | 0 より大きければ、まっすぐ並んだ留める点のあいだを、この間隔 (m) で留める |
 | `fastenTapeColor` | テープの色。`White`、`Black`、`Silver` |
-| `wraps` | 棒への巻きつけ（`CableWrapSpec` の配列）。`axisStart`・`axisEnd`（棒の軸の上の 2 点。ワールド座標。どちらを先に書いても、ケーブルが来る側から巻き始める）、`rodRadius`（棒の半径）、`turns`（巻き数。0 なら長さから決める。負なら逆回り）、`jitter`（不ぞろい 0〜1。書かなければ 0.3） |
+| `wraps` | 棒への巻きつけ（`CableWrapSpec` の配列）。`axisStart`・`axisEnd`（棒の軸の上の 2 点。ワールド座標。どちらを先に書いても、ケーブルが来る側から巻き始める。棒の全体でなく、巻きたい区間の両端でよい）、`rodRadius`（棒の半径）、`turns`（巻き数。0 なら長さから決める。負なら逆回り）、`jitter`（不ぞろい 0〜1。書かなければ 0.3） |
 | `bundleWithPath` | 束ねる相手の、保存したケーブルの階層パス。相手の留める点の横に並べて留める。入れると `waypoints` は使わない |
 | `startConnector`・`endConnector` | 端子の上書き（下の一覧） |
 | `connectorColor` | 端子の帯の色。`Red`、`White`、`Yellow`、`Black` |
@@ -253,6 +274,50 @@ public static class WireBooth
     }
 ```
 
+## 例：シーンを調べる・できたケーブルを確かめる
+
+どちらも読むだけで、何も書き換えません。配線の前につなぐ先を集めるときと、作ったあと・作り直したあとに確かめるときに使います。
+
+```csharp
+    [MenuItem("Tools/Inspect Cables")]
+    public static void Inspect()
+    {
+        // つなぐ先：階層パス、合う端子の印、位置と外への向き、つないであるケーブル
+        foreach (CablePortInfo p in CableAutoRouter.ListPorts())
+        {
+            Debug.Log(p.path + " tag=" + p.tag + " position=" + p.position + " outward=" + p.outward + " inUse=" + p.InUse);
+        }
+        // ケーブル：端子、全長、留め具と巻きつけの数、端がつなぐ先に合っているか
+        GameObject parent = GameObject.Find("Booth/Cables");
+        foreach (CableInfo c in CableAutoRouter.DescribeUnder(parent != null ? parent.transform : null))
+        {
+            if (c.EndsMatch) Debug.Log(c.line);
+            else Debug.LogWarning(c.line); // 端がつなぐ先からずれている（機材を動かしたあとなど）
+        }
+    }
+```
+
+| `CablePortInfo` | 内容 |
+|---|---|
+| `path` | 階層パス。`fromPath`・`toPath` にそのまま書ける |
+| `tag`・`connectors` | 名前の [ ] の中と、それに合う端子（印が無ければ空） |
+| `position`・`outward` | 位置と、外への向き（ワールド座標） |
+| `cables`・`InUse` | つないであるケーブルと、1 本でもつないであるか |
+
+`ListPorts(機材.transform)` のように渡すと、その下だけを返します。つなぐ先として数えるのは、名前が `Port` で始まる、子の無い空のオブジェクトです。
+
+| `CableInfo` | 内容 |
+|---|---|
+| `fromPath`・`toPath`、`from`・`to` | 記録してあるつなぐ先と、いま見つかる Transform（見つからなければ null） |
+| `startConnector`・`endConnector` | 両端の端子 |
+| `length`・`diameter` | 全長と太さ (m) |
+| `fasteners`・`wraps` | 留めてある点の数と、棒への巻きつけの数 |
+| `waypoints` | 両端を除いた中間点（ワールド座標） |
+| `startWorld`・`endWorld` | 両端の位置（ワールド座標） |
+| `startGap`・`endGap`、`EndsMatch` | 端とつなぐ先のずれ (m。見つからなければ -1)と、両端とも合っているか |
+
+`CableAutoRouter.Describe(ケーブル)` は 1 本ぶんを返します（保存済みのケーブルでなければ null）。
+
 ## 結果の読み方
 
 | 見る所 | 内容 |
@@ -260,10 +325,12 @@ public static class WireBooth
 | `report.Ok` | 失敗が無く、止めてもいない |
 | `report.cancelled` | 確認が取れなかったので、何も変えていない（理由は `report.text`）。作り直しで、確認の関数に null を渡したときなど |
 | `report.text` | 全部のケーブルの行（`result.line`）を改行でつないだ文。人に見せる用 |
+| `report.Count(kind)` | その種類の結果の本数（`report.Count(CableAutoRouter.ResultKind.Rebuilt)` など） |
 | `report.results[i]` | 渡した順の、1 本ごとの結果 |
 | `result.kind` | `Made`（作った）、`Rebuilt`（作り直した）、`Nudged`（端だけ寄せた）、`Rewritten`、`Unchanged`、`Skipped`、`Failed`、`Held`（確認が要るので止めた） |
 | `result.cable` | 作ったケーブルの GameObject。失敗なら null |
 | `result.line`・`result.message` | 1 行の文と、理由や知らせ |
+| `result.startMoved`・`result.endMoved` | 作り直しで、端がつなぐ先までどれだけ離れていたか (m)。作り直し以外は 0 |
 
 ## よくある失敗
 
@@ -283,7 +350,7 @@ public static class WireBooth
 - 機材を動かしたら、`CableAutoRouter.RegenerateUnderReport(親, text => { Debug.Log(text); return true; })` で、親の下のケーブルをつなぐ先に合わせて作り直せます。太さ・端子・色は作ったときのまま、経路と長さだけ決め直します。動いていないケーブルは `Unchanged` で返ります。中間点（`waypoints`）と巻きつけの軸は、作ったときに書いたワールド座標のまま残り、機材といっしょには動きません。通る所も変えたいときは、そのケーブルを消して、新しい中間点で作り直します。
 - 2 つ目の引数は確認の関数です。端が 1 cm 以上動くケーブルがあると、どのケーブルがどれだけ動くかの文を渡して 1 回だけ呼ばれ（全部のケーブルの分が、改行でつながっています）、true を返すと作り直します。null を渡すと、確認が取れないので何も変えずに `report.cancelled` が true で返ります（`results` は空）。人に頼まれた作り直しなら、文をログに出して true を返します。
 - 同じ `name` でもう一度作ると、別のケーブルがもう 1 本でき、アセットは `名前 1.asset` のように番号が付きます（前のアセットは上書きしない）。やり直すときは、前のオブジェクトとアセットを消してから作ります。
-- シーンに残るのは `MeshFilter` と `MeshRenderer` だけです。つなぐ先のパスや中間点は、保存先のアセット（`CableData`）が覚えています。中身を確かめるときは、`CableAssetBaker.TryFindAsset(ケーブル, out CableData data)` で取り、`data.controlPoints`（留める点は `fastener` が `CableFastenerType.None` でない。棒に巻く点は `wrap` が true。`position` はケーブルの GameObject から見た位置で、ワールド座標は `ケーブル.transform.TransformPoint` で出す）や、`data.settings.cableLength`（全長）、`data.settings.startConnector`・`endConnector`（端子）を見ます。
+- シーンに残るのは `MeshFilter` と `MeshRenderer` だけです。つなぐ先のパスや中間点は、保存先のアセット（`CableData`）が覚えています。中身は `CableAutoRouter.Describe(ケーブル)` で確かめられます（上の例）。もっと細かく見るときは、`CableAssetBaker.TryFindAsset(ケーブル, out CableData data)` で取り、`data.controlPoints`（留める点は `fastener` が `CableFastenerType.None` でない。棒に巻く点は `wrap` が true。`position` はケーブルの GameObject から見た位置で、ワールド座標は `ケーブル.transform.TransformPoint` で出す）や、`data.settings.cableLength`（全長）、`data.settings.startConnector`・`endConnector`（端子）を見ます。
 - RCA の左右のように口が 2 つずつあるときは、1 本ずつ 2 本作ります（`av-rca` は、3 つの端子が 1 本にまとまったケーブル）。端子の帯の色は `connectorColor` で分けます（右は `Red`、左は `White`）。
 - 人がウィンドウで開いて保存したケーブルは、以後、ウィンドウで保存した形から作り直されます。
 - くわしい説明は、パッケージの `Manual/CableGenerator_Manual.md` の付録 D にあります。

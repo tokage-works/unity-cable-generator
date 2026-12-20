@@ -48,6 +48,9 @@ namespace TokageWorks
             public string line;
             /// <summary>理由や警告（無ければ null）</summary>
             public string message;
+            /// <summary>作り直しで、端がつなぐ先までどれだけ離れていたか (m)。作り直し以外と、つなぐ先の無い端は 0</summary>
+            public float startMoved;
+            public float endMoved;
 
             public bool Failed => kind == ResultKind.Failed;
             /// <summary>ケーブルか記録を書き換えたか</summary>
@@ -74,6 +77,13 @@ namespace TokageWorks
             }
             /// <summary>やめておらず、失敗も無い</summary>
             public bool Ok => !cancelled && !AnyFailed;
+            /// <summary>この種類の結果の本数</summary>
+            public int Count(ResultKind kind)
+            {
+                int n = 0;
+                foreach (Result r in results) if (r.kind == kind) n++;
+                return n;
+            }
             public override string ToString() => text;
         }
 
@@ -447,6 +457,31 @@ namespace TokageWorks
         public static string InspectAll()
         {
             return CableRegenerator.InspectAll();
+        }
+
+        // ---------------------------------------------------------------
+        // 調べる（読むだけ）
+        // ---------------------------------------------------------------
+
+        /// <summary>保存済みのケーブル 1 本の、いまの中身（端子、全長、つなぐ先、端のずれ、留め具と巻きつけの数、中間点）。保存済みのケーブルでなければ null</summary>
+        public static CableInfo Describe(GameObject bakedCable)
+        {
+            return CableSceneReport.Describe(bakedCable);
+        }
+
+        /// <summary>親の下にある保存済みのケーブルを、すべて Describe する（階層パスの順）。parent が null なら、開いているシーンの全部</summary>
+        public static List<CableInfo> DescribeUnder(Transform parent)
+        {
+            return CableSceneReport.DescribeUnder(parent);
+        }
+
+        /// <summary>
+        /// シーンのつなぐ先（名前が Port で始まる、子の無い空のオブジェクト）を一覧にする。
+        /// パス、合う端子、位置と向き、つないであるケーブルが分かる。root を渡すと、その下だけ
+        /// </summary>
+        public static List<CablePortInfo> ListPorts(Transform root = null)
+        {
+            return CableSceneReport.ListPorts(root);
         }
 
         // ---------------------------------------------------------------
