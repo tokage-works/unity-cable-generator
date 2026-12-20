@@ -20,6 +20,9 @@ list が null です。		list is null.
 {0}が {1:0} cm 動きます		{0} moves {1:0} cm
 {0}が {1:0.#} mm 動きます		{0} moves {1:0.#} mm
 {0}の向きが {1:0} 度変わります		{0} direction changes by {1:0} degrees
+（階層パスが空です）		 (the hierarchy path is empty)
+（シーンのいちばん上に「{0}」がありません）		 (there is no "{0}" at the top of the scene)
+（「{0}」までは見つかり、その下に「{1}」がありません）		 (found up to "{0}", but there is no "{1}" under it)
 指定が null です。		The entry is null.
 始点のつなぐ先が見つかりません: {0}		Start port not found: {0}
 終点のつなぐ先が見つかりません: {0}		End port not found: {0}

@@ -1819,8 +1819,8 @@ Debug.Log(result);
 ```csharp
 new TokageWorks.CableConnection {
     name = "Mic_Stand",
-    fromPath = "Stage/Mixer/Port_Mic1",
-    toPath = "Stage/MicStand/Port_Mic",
+    fromPath = "Stage/MicStand/Port_Mic",   // xlr はメス → オス。メス（始点）をマイクに挿す
+    toPath = "Stage/Mixer/Port_Mic1",
     preset = "xlr",
     wraps = new[] {
         new TokageWorks.CableWrapSpec {

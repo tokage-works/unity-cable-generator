@@ -7,7 +7,7 @@ description: Unity のエディター拡張「Procedural Cable Generator」（To
 
 床や机に乗ったケーブルのメッシュを作る、Unity のエディター拡張です（Unity 2022.3、エディターでだけ動く）。人はウィンドウ（`Tools > TokageWorks > Cable Generator`）で作りますが、同じことを C# から頼めます。窓口は `TokageWorks.CableAutoRouter` と `TokageWorks.CableConnection` の 2 つです。
 
-1 本のケーブルは、「どこから」「どこへ」「どのプリセットで」を書いた `CableConnection` 1 つです。渡すと、形を作り、重力でなじませ、メッシュをアセットに保存し、シーンに置くところまで行います。
+1 本のケーブルは、「どこから」「どこへ」「どのプリセットで」を書いた `CableConnection` 1 つです。渡すと、形を作り、重力でなじませ、メッシュをアセットに保存し、シーンに置くところまで行います。返ったときには、なじませまで済んでいます（あとから別に呼ぶものはありません）。
 
 ## 進め方
 
@@ -32,8 +32,9 @@ description: Unity のエディター拡張「Procedural Cable Generator」（To
 つなぐ先は、機材の差し込み口に置いた空のオブジェクト（Transform だけで、子が無い）です。位置は差し込み口の穴の中心で機材の表面の高さ、+Z はケーブルが機材から出ていく向き、+Y は端子の上です。
 
 - `fromPath`・`toPath` には、シーンのいちばん上からの階層パスを書きます（`Booth/Mixer/Port_Power`）。同じ名前の兄弟があるときは、`名前[1]` のように 0 始まりの番号を付けます。手で書かずに、`CableAutoRouter.GetPath(transform)` で作ると間違えません。
-- つなぐ先が無い機材には、先に作ります。`new GameObject("Port_Power")` を機材の子にして、位置と向きを上のとおりに合わせます。名前を `Port` で始めると、ウィンドウの一覧にも出ます。
-- 名前に `[hdmi]` のように合う端子を書くと、違う端子のケーブルをつないだときに人に知らせが出ます（`Port_Out [hdmi]`）。書ける名前：`rca`、`usb-a`、`usb-b`、`usb-c`、`xlr-male`、`xlr-female`、`phone`、`mini-plug`、`ac-plug`、`iec-c13`、`iec-c14`、`c-type-30a`、`dc-plug`、`hdmi`、`lan`、`speakon`、`dmx-male`、`dmx-female`、`bnc`、`vga`、`dvi`、`dsub25`、`centronics`。
+- つなぐ先の名前に `[rca]` のような合う端子が付いていれば、パスにもその名前のまま書きます（`Booth/Mixer/Port_In1 [rca]`。空白と `[rca]` も名前の一部で、同じ名前の兄弟を選ぶ番号 `[1]` とは別のもの）。
+- つなぐ先が無い機材には、先に作ります。`new GameObject("Port_Power")` を機材の子にして、位置と向きを上のとおりに合わせます（下に例があります）。名前を `Port` で始めると、ウィンドウの一覧にも出ます。
+- 名前に `[hdmi]` のように合う端子を書くと、違う端子のケーブルをつないだときに人に知らせが出ます（`Port_Out [hdmi]`）。壁のコンセントや電源タップの口は `ac-plug` で、平行 2P・接地 2P のプラグにも、AC アダプターの本体にも合います。書ける名前：`rca`、`usb-a`、`usb-b`、`usb-c`、`xlr-male`、`xlr-female`、`phone`、`mini-plug`、`ac-plug`、`iec-c13`、`iec-c14`、`c-type-30a`、`dc-plug`、`hdmi`、`lan`、`speakon`、`dmx-male`、`dmx-female`、`bnc`、`vga`、`dvi`、`dsub25`、`centronics`。
 - ケーブルは、つなぐ先を階層パスで覚えます。作ったあとに名前や親を変えると、作り直せなくなります（変えたときは `CableAutoRouter.RewritePathsReport` でパスを書き換える）。
 
 ## いちばん小さい例：機材どうしをつなぐ
@@ -80,6 +81,7 @@ public static class WireBooth
         foreach (CableAutoRouter.Result r in report.results)
         {
             if (r.Failed) Debug.LogError(r.line);                               // 何も作っていない
+            else if (r.kind == CableAutoRouter.ResultKind.Unchanged) Debug.Log(r.line); // 動いていないので、変えていない
             else if (!string.IsNullOrEmpty(r.message)) Debug.LogWarning(r.line); // 作ったが、知らせがある
             else Debug.Log(r.line);
         }
@@ -117,7 +119,7 @@ public static class WireBooth
 | `waypointFastener`・`waypointNormal` | `"Tape"` か `"Clip"` を入れた点は、面に留める。その点の `waypoints` には面の上の点を入れる。`waypointNormal` は面の法線で、書かなければ上向きの面（床や机） |
 | `fastenInterval` | 0 より大きければ、まっすぐ並んだ留める点のあいだを、この間隔 (m) で留める |
 | `fastenTapeColor` | テープの色。`White`、`Black`、`Silver` |
-| `wraps` | 棒への巻きつけ（`CableWrapSpec` の配列）。`axisStart`・`axisEnd`（棒の軸の上の 2 点）、`rodRadius`（棒の半径）、`turns`（巻き数。0 なら長さから決める。負なら逆回り）、`jitter`（不ぞろい 0〜1。書かなければ 0.3） |
+| `wraps` | 棒への巻きつけ（`CableWrapSpec` の配列）。`axisStart`・`axisEnd`（棒の軸の上の 2 点。ワールド座標。どちらを先に書いても、ケーブルが来る側から巻き始める）、`rodRadius`（棒の半径）、`turns`（巻き数。0 なら長さから決める。負なら逆回り）、`jitter`（不ぞろい 0〜1。書かなければ 0.3） |
 | `bundleWithPath` | 束ねる相手の、保存したケーブルの階層パス。相手の留める点の横に並べて留める。入れると `waypoints` は使わない |
 | `startConnector`・`endConnector` | 端子の上書き（下の一覧） |
 | `connectorColor` | 端子の帯の色。`Red`、`White`、`Yellow`、`Black` |
@@ -128,9 +130,11 @@ public static class WireBooth
 
 ### プリセット
 
+矢印（→）のあるプリセットは、矢印の左の端子が始点（つなぐ先の from の側）に、右の端子が終点（to の側）に付きます。機材の電源は、機材の側が IEC C13 の入口なら電源ケーブル（接地 2P か平行 2P）、DC の入口なら AC アダプターです。
+
 | 名前 | 中身 |
 |---|---|
-| `power-standard`・`power-heavy` | 電源ケーブル（端子なし。標準／太くて硬い） |
+| `power-standard`・`power-heavy` | 電源ケーブル（接地 2P プラグ → IEC C13。標準／太くて硬い） |
 | `power-2p-iec` | 機材の電源ケーブル（平行 2P → IEC C13） |
 | `iec-extension` | 電源の延長（IEC C14 → C13） |
 | `extension-reel` | 延長コード（接地 2P プラグ） |
@@ -144,7 +148,7 @@ public static class WireBooth
 | `dmx`・`bnc` | DMX（5 ピン）／BNC（同軸） |
 | `hdmi`・`vga`・`dvi` | 映像のケーブル（両端） |
 | `usb-a-b`・`usb-c`・`thin-usb-a-c`・`lan`・`printer` | USB、LAN、プリンター |
-| `multicore` | 太い多芯ケーブル（端子なし） |
+| `multicore` | 太い多芯ケーブル（両端スピコン） |
 | `neat`・`casual`・`gathered` | 置き方だけのプリセット（きれいめ／無造作／余りを束ねて置いた） |
 
 ### 端子
@@ -164,7 +168,7 @@ public static class WireBooth
             name = "Pwr_Floor",
             fromPath = "Room/WallOutlet/Port_Outlet1",
             toPath = "Booth/PowerStrip/Port_Cord",
-            preset = "power-standard",
+            preset = "extension-reel",
             // 壁ぎわに下ろしてから、床の上をまっすぐ進む
             waypoints = new[] { OnFloor(0.2f, 3.0f), OnFloor(2.6f, 3.0f), OnFloor(2.6f, 1.2f) },
             waypointFastener = new[] { "Tape", "Tape", "Tape" },
@@ -193,8 +197,9 @@ public static class WireBooth
         var c = new CableConnection
         {
             name = "Mic_1",
-            fromPath = "Stage/Mixer/Port_Mic1",
-            toPath = "Stage/MicStand/Port_Mic",
+            // xlr はメス → オス。メス（始点）をマイクに、オス（終点）をミキサーの入力に挿す
+            fromPath = "Stage/MicStand/Port_Mic",
+            toPath = "Stage/Mixer/Port_Mic1",
             preset = "xlr",
             wraps = new[]
             {
@@ -211,11 +216,50 @@ public static class WireBooth
     }
 ```
 
+## 例：つなぐ先の無い機材に、つなぐ先を作ってつなぐ
+
+機材の見た目の箱（`Renderer.bounds`）から、面の中心を求めます。機材が斜めを向いているときは、位置がずれるので、作ったあとで合わせます。
+
+```csharp
+    [MenuItem("Tools/Wire Speaker")]
+    public static void Speaker()
+    {
+        Transform speaker = GameObject.Find("Stage/Speaker").transform;
+        // 背面（スピーカーの -Z の面）の中心に作る
+        Transform port = AddPort(speaker, "Port_In [speakon]", -speaker.forward);
+        var c = new CableConnection
+        {
+            name = "Spk_1",
+            fromPath = "Stage/Mixer/Port_Main_Out",
+            toPath = CableAutoRouter.GetPath(port),
+            preset = "speakon",
+        };
+        Log(CableAutoRouter.ConnectAllReport(new[] { c }, "Assets/CableGenerator/Cables", null, true));
+    }
+
+    // 機材の、outward の向き（ワールド）の面の中心に、つなぐ先を作る。+Z が機材から外へ向く
+    static Transform AddPort(Transform device, string name, Vector3 outward)
+    {
+        outward = outward.normalized;
+        Renderer[] renderers = device.GetComponentsInChildren<Renderer>();
+        Bounds b = renderers[0].bounds;
+        foreach (Renderer r in renderers) b.Encapsulate(r.bounds);
+        float half = Mathf.Abs(outward.x) * b.extents.x + Mathf.Abs(outward.y) * b.extents.y + Mathf.Abs(outward.z) * b.extents.z;
+        var port = new GameObject(name).transform;
+        port.SetParent(device, true);
+        port.position = b.center + outward * half;
+        port.rotation = Quaternion.LookRotation(outward, Mathf.Abs(outward.y) > 0.9f ? Vector3.forward : Vector3.up);
+        return port;
+    }
+```
+
 ## 結果の読み方
 
 | 見る所 | 内容 |
 |---|---|
-| `report.Ok` | 失敗が無い |
+| `report.Ok` | 失敗が無く、止めてもいない |
+| `report.cancelled` | 確認が取れなかったので、何も変えていない（理由は `report.text`）。作り直しで、確認の関数に null を渡したときなど |
+| `report.text` | 全部のケーブルの行（`result.line`）を改行でつないだ文。人に見せる用 |
 | `report.results[i]` | 渡した順の、1 本ごとの結果 |
 | `result.kind` | `Made`（作った）、`Rebuilt`（作り直した）、`Nudged`（端だけ寄せた）、`Rewritten`、`Unchanged`、`Skipped`、`Failed`、`Held`（確認が要るので止めた） |
 | `result.cable` | 作ったケーブルの GameObject。失敗なら null |
@@ -225,9 +269,10 @@ public static class WireBooth
 
 | 起きること | わけと直し方 |
 |---|---|
-| 「つなぐ先が見つかりません」 | 階層パスが違う。`CableAutoRouter.GetPath(transform)` で作り直す。非アクティブな親の下にないかも見る |
+| 「つなぐ先が見つかりません」 | 階層パスが違う（どの段まで見つかったかが、知らせに出る）。`CableAutoRouter.GetPath(transform)` で作り直す。非アクティブな親の下にないかも見る |
+| 「つなぐ先が見つかりません」で、最後の段が無いと出る | つなぐ先の名前の `[rca]` などを書き落としている。名前は `Port_In1 [rca]` のように、空白と [ ] まで含めて書く |
 | 「プリセットが見つかりません」 | 上の表の名前を使う |
-| ケーブルが机や機材を突き抜けて落ちる（知らせに物の名前が出る） | その物に Collider が無い。`CableProxyCollider.Add(物, new CableSettings().collisionMask)` で、ケーブル用の Collider（ビルドに入らない）を付けてから作り直す |
+| ケーブルが机や機材を突き抜けて落ちる（知らせに物の名前が出る） | その物に Collider が無い。`CableProxyCollider.Add(物の GameObject, new CableSettings().collisionMask)` で、ケーブル用の Collider（ビルドに入らない）を付けてから作り直す。Collider が無いと先に分かっている物には、作る前に付けておいてよい |
 | 留める点が増えない | `fastenInterval` は、同じ面でまっすぐ並んだ留める点のあいだにだけ足す。面に Collider が要る |
 | 端子が逆を向く・機材に埋まる | つなぐ先の +Z が、機材から外へ出ていない |
 | 全長が引き上げられた、と知らせが出る | `length` が経路より短い。`length` を外して `slack` に任せる |
@@ -235,9 +280,10 @@ public static class WireBooth
 
 ## 作ったあと
 
-- 機材を動かしたら、`CableAutoRouter.RegenerateUnderReport(親, null)` で、親の下のケーブルをつなぐ先に合わせて作り直せます。太さ・端子・色は作ったときのまま、経路と長さだけ決め直します。
+- 機材を動かしたら、`CableAutoRouter.RegenerateUnderReport(親, text => { Debug.Log(text); return true; })` で、親の下のケーブルをつなぐ先に合わせて作り直せます。太さ・端子・色は作ったときのまま、経路と長さだけ決め直します。動いていないケーブルは `Unchanged` で返ります。中間点（`waypoints`）と巻きつけの軸は、作ったときに書いたワールド座標のまま残り、機材といっしょには動きません。通る所も変えたいときは、そのケーブルを消して、新しい中間点で作り直します。
+- 2 つ目の引数は確認の関数です。端が 1 cm 以上動くケーブルがあると、どのケーブルがどれだけ動くかの文を渡して 1 回だけ呼ばれ（全部のケーブルの分が、改行でつながっています）、true を返すと作り直します。null を渡すと、確認が取れないので何も変えずに `report.cancelled` が true で返ります（`results` は空）。人に頼まれた作り直しなら、文をログに出して true を返します。
 - 同じ `name` でもう一度作ると、別のケーブルがもう 1 本でき、アセットは `名前 1.asset` のように番号が付きます（前のアセットは上書きしない）。やり直すときは、前のオブジェクトとアセットを消してから作ります。
-- シーンに残るのは `MeshFilter` と `MeshRenderer` だけです。つなぐ先のパスや中間点は、保存先のアセット（`CableData`）が覚えています。中身を確かめるときは、`CableAssetBaker.TryFindAsset(ケーブル, out CableData data)` で取り、`data.controlPoints`（留める点は `fastener` が `None` でない）や `data.settings.cableLength` を見ます。
-- RCA の左右のように口が 2 つずつあるときは、1 本ずつ 2 本作ります（`av-rca` は、3 つの端子が 1 本にまとまったケーブル）。
+- シーンに残るのは `MeshFilter` と `MeshRenderer` だけです。つなぐ先のパスや中間点は、保存先のアセット（`CableData`）が覚えています。中身を確かめるときは、`CableAssetBaker.TryFindAsset(ケーブル, out CableData data)` で取り、`data.controlPoints`（留める点は `fastener` が `CableFastenerType.None` でない。棒に巻く点は `wrap` が true。`position` はケーブルの GameObject から見た位置で、ワールド座標は `ケーブル.transform.TransformPoint` で出す）や、`data.settings.cableLength`（全長）、`data.settings.startConnector`・`endConnector`（端子）を見ます。
+- RCA の左右のように口が 2 つずつあるときは、1 本ずつ 2 本作ります（`av-rca` は、3 つの端子が 1 本にまとまったケーブル）。端子の帯の色は `connectorColor` で分けます（右は `Red`、左は `White`）。
 - 人がウィンドウで開いて保存したケーブルは、以後、ウィンドウで保存した形から作り直されます。
 - くわしい説明は、パッケージの `Manual/CableGenerator_Manual.md` の付録 D にあります。

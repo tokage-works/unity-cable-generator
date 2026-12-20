@@ -3228,6 +3228,25 @@ namespace TokageWorks
                 Assert.IsTrue(connect.AnyFailed);
                 Assert.AreEqual(CableAutoRouter.ConnectAll(new CableConnection[] { null }, TEMP_FOLDER, null, false), connect.text);
                 Assert.IsTrue(CableAutoRouter.ConnectAllReport(null, TEMP_FOLDER, null, false).AnyFailed);
+
+                // つなぐ先が見つからないときは、階層パスのどの段まで見つかったかを言う
+                string fromPath = CableAutoRouter.GetPath(from);
+                CableAutoRouter.Report lost = CableAutoRouter.ConnectAllReport(
+                    new[] { new CableConnection { name = "TestLost", fromPath = fromPath, toPath = fromPath + "/NoSuchChild" } }, TEMP_FOLDER, null, false);
+                Assert.IsTrue(lost.AnyFailed);
+                StringAssert.Contains(L.F("（「{0}」までは見つかり、その下に「{1}」がありません）", fromPath, "NoSuchChild"), lost.results[0].message);
+                StringAssert.Contains("NoSuchRoot", CableAutoRouter.WhereLost("NoSuchRoot/Port"));
+                Assert.AreEqual(string.Empty, CableAutoRouter.WhereLost(fromPath));
+
+                // 作れたケーブルの知らせに、なじませる前の形の話（画面のボタンを押す話）は出ない。なじませまで済んでいる
+                var extra = new GameObject("Port_Extra");
+                extra.transform.SetParent(root.transform, false);
+                extra.transform.position = from.position + new Vector3(0.6f, 0f, 0.1f);
+                CableAutoRouter.Report made = CableAutoRouter.ConnectAllReport(
+                    new[] { new CableConnection { name = "TestMadeNote", fromPath = fromPath, toPath = CableAutoRouter.GetPath(extra.transform), preset = "rca" } },
+                    TEMP_FOLDER, root.transform, false);
+                Assert.IsTrue(made.Ok, made.text);
+                Assert.That(made.results[0].message ?? string.Empty, Does.Not.Contain(L.T("重力でなじませる")));
             }
             finally
             {

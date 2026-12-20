@@ -521,6 +521,29 @@ namespace TokageWorks
         }
 
         /// <param name="knownFrom">つなぐ先が分かっているとき（保存したケーブルから探した結果）。null なら階層パスで探す</param>
+        /// <summary>
+        /// 見つからなかった階層パスの、どこまで見つかったか（「Studio」までは見つかり、その下に「Room」がありません）。
+        /// パスの全体だけを出すと、どの段の名前が違うのかが分からない
+        /// </summary>
+        internal static string WhereLost(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return L.T("（階層パスが空です）");
+            string[] parts = path.Split('/');
+            string found = null;
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string prefix = string.Join("/", parts, 0, i + 1);
+                if (CableTerminalService.FindByPath(prefix) == null)
+                {
+                    return found == null
+                        ? L.F("（シーンのいちばん上に「{0}」がありません）", parts[i])
+                        : L.F("（「{0}」までは見つかり、その下に「{1}」がありません）", found, parts[i]);
+                }
+                found = prefix;
+            }
+            return string.Empty;
+        }
+
         internal static CableData Solve(CableConnection c, CableData existing, out string message, Transform knownFrom, Transform knownTo)
         {
             if (c == null)
@@ -531,13 +554,13 @@ namespace TokageWorks
             Transform from = knownFrom != null ? knownFrom : CableTerminalService.FindByPath(c.fromPath);
             if (from == null)
             {
-                message = L.F("始点のつなぐ先が見つかりません: {0}", c.fromPath);
+                message = L.F("始点のつなぐ先が見つかりません: {0}", c.fromPath) + WhereLost(c.fromPath);
                 return null;
             }
             Transform to = knownTo != null ? knownTo : CableTerminalService.FindByPath(c.toPath);
             if (to == null)
             {
-                message = L.F("終点のつなぐ先が見つかりません: {0}", c.toPath);
+                message = L.F("終点のつなぐ先が見つかりません: {0}", c.toPath) + WhereLost(c.toPath);
                 return null;
             }
 
@@ -764,12 +787,14 @@ namespace TokageWorks
                 data.routeJson = JsonUtility.ToJson(c);
 
                 string genMessage;
-                if (!CablePipeline.Generate(data, out genMessage))
+                bool genNote, genBeforeSettle;
+                if (!CablePipeline.Generate(data, out genMessage, out genNote, out genBeforeSettle))
                 {
                     message = L.F("生成できません: {0}", genMessage);
                     return null;
                 }
-                if (!string.IsNullOrEmpty(genMessage)) warnings.Add(genMessage);
+                // このあとすぐになじませるので、なじませる前の形の長さの知らせ（「重力でなじませる」を押すと…）は載せない
+                if (!string.IsNullOrEmpty(genMessage) && !genBeforeSettle) warnings.Add(genMessage);
                 // 重い同期処理。1 本につき 1 回だけ呼ぶ
                 CablePipeline.SimulateBlocking(data, -1, existing);
                 ok = true;
@@ -826,14 +851,15 @@ namespace TokageWorks
                 bool lengthened = CableTerminalService.EnsureLengthForTerminals(data, out lengthBefore);
 
                 string genMessage;
-                if (!CablePipeline.Generate(data, out genMessage))
+                bool genNote, genBeforeSettle;
+                if (!CablePipeline.Generate(data, out genMessage, out genNote, out genBeforeSettle))
                 {
                     message = L.F("生成できません: {0}", genMessage);
                     return null;
                 }
                 CablePipeline.SimulateBlocking(data, -1, bakedCable);
                 ok = true;
-                message = genMessage;
+                message = genBeforeSettle ? null : genMessage;
                 if (lengthened)
                 {
                     string note = L.F("つなぐ先の向きに出すため、全長を {0:0.00} m から {1:0.00} m に延ばしました。", lengthBefore, data.settings.cableLength);

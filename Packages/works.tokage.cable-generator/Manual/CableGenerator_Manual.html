@@ -2441,8 +2441,8 @@ Debug.Log(result);</code></pre>
 <p><code>wraps</code> に、棒の軸の上の 2 点と、棒の半径を入れます。入れる位置は、ウィンドウで足すときと同じで、巻きの中ほどにいちばん近い区間です。2 点はどちらを先に書いても、ケーブルが来る側から巻き始めます。</p>
 <pre class="tree"><code>new TokageWorks.CableConnection {
     name = "Mic_Stand",
-    fromPath = "Stage/Mixer/Port_Mic1",
-    toPath = "Stage/MicStand/Port_Mic",
+    fromPath = "Stage/MicStand/Port_Mic",   // xlr はメス → オス。メス（始点）をマイクに挿す
+    toPath = "Stage/Mixer/Port_Mic1",
     preset = "xlr",
     wraps = new[] {
         new TokageWorks.CableWrapSpec {

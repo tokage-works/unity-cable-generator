@@ -23,11 +23,19 @@ namespace TokageWorks
         /// <param name="isNote">message が、対処の要らない案内のとき true</param>
         public static bool Generate(CableData data, out string message, out bool isNote)
         {
+            bool beforeSettle;
+            return Generate(data, out message, out isNote, out beforeSettle);
+        }
+
+        /// <param name="beforeSettle">message が、なじませる前の形の長さの話のとき true（なじませたあとは当てはまらない）</param>
+        internal static bool Generate(CableData data, out string message, out bool isNote, out bool beforeSettle)
+        {
             data.settings.Validate();
             var ground = CableCollisionSolver.CreateGroundSampler(data.settings);
             var result = CableShapeInitializer.Generate(data.settings, data.controlPoints, ground, CableCollisionSolver.CreateObstacleTest(data.settings));
             message = result.warning;
             isNote = result.warningIsNote;
+            beforeSettle = result.warningBeforeSettle;
             if (result.positions == null)
             {
                 data.ClearShape();

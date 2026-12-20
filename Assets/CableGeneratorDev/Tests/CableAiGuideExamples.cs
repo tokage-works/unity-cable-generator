@@ -40,6 +40,7 @@ internal static class CableAiGuideExamples
         foreach (CableAutoRouter.Result r in report.results)
         {
             if (r.Failed) Debug.LogError(r.line);                               // 何も作っていない
+            else if (r.kind == CableAutoRouter.ResultKind.Unchanged) Debug.Log(r.line); // 動いていないので、変えていない
             else if (!string.IsNullOrEmpty(r.message)) Debug.LogWarning(r.line); // 作ったが、知らせがある
             else Debug.Log(r.line);
         }
@@ -60,7 +61,7 @@ internal static class CableAiGuideExamples
             name = "Pwr_Floor",
             fromPath = "Room/WallOutlet/Port_Outlet1",
             toPath = "Booth/PowerStrip/Port_Cord",
-            preset = "power-standard",
+            preset = "extension-reel",
             // 壁ぎわに下ろしてから、床の上をまっすぐ進む
             waypoints = new[] { OnFloor(0.2f, 3.0f), OnFloor(2.6f, 3.0f), OnFloor(2.6f, 1.2f) },
             waypointFastener = new[] { "Tape", "Tape", "Tape" },
@@ -84,8 +85,9 @@ internal static class CableAiGuideExamples
         var c = new CableConnection
         {
             name = "Mic_1",
-            fromPath = "Stage/Mixer/Port_Mic1",
-            toPath = "Stage/MicStand/Port_Mic",
+            // xlr はメス → オス。メス（始点）をマイクに、オス（終点）をミキサーの入力に挿す
+            fromPath = "Stage/MicStand/Port_Mic",
+            toPath = "Stage/Mixer/Port_Mic1",
             preset = "xlr",
             wraps = new[]
             {
@@ -99,6 +101,36 @@ internal static class CableAiGuideExamples
             },
         };
         Log(CableAutoRouter.ConnectAllReport(new[] { c }, "Assets/CableGenerator/Cables", null, true));
+    }
+
+    public static void Speaker()
+    {
+        Transform speaker = GameObject.Find("Stage/Speaker").transform;
+        // 背面（スピーカーの -Z の面）の中心に作る
+        Transform port = AddPort(speaker, "Port_In [speakon]", -speaker.forward);
+        var c = new CableConnection
+        {
+            name = "Spk_1",
+            fromPath = "Stage/Mixer/Port_Main_Out",
+            toPath = CableAutoRouter.GetPath(port),
+            preset = "speakon",
+        };
+        Log(CableAutoRouter.ConnectAllReport(new[] { c }, "Assets/CableGenerator/Cables", null, true));
+    }
+
+    // 機材の、outward の向き（ワールド）の面の中心に、つなぐ先を作る。+Z が機材から外へ向く
+    static Transform AddPort(Transform device, string name, Vector3 outward)
+    {
+        outward = outward.normalized;
+        Renderer[] renderers = device.GetComponentsInChildren<Renderer>();
+        Bounds b = renderers[0].bounds;
+        foreach (Renderer r in renderers) b.Encapsulate(r.bounds);
+        float half = Mathf.Abs(outward.x) * b.extents.x + Mathf.Abs(outward.y) * b.extents.y + Mathf.Abs(outward.z) * b.extents.z;
+        var port = new GameObject(name).transform;
+        port.SetParent(device, true);
+        port.position = b.center + outward * half;
+        port.rotation = Quaternion.LookRotation(outward, Mathf.Abs(outward.y) > 0.9f ? Vector3.forward : Vector3.up);
+        return port;
     }
 }
 #endif
