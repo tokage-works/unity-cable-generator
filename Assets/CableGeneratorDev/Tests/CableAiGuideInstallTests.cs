@@ -176,9 +176,9 @@ namespace TokageWorks.Tests
             var paths = new System.Collections.Generic.List<string>();
             foreach (var method in typeof(CableAiIntegrationWindow).GetMethods(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
                 foreach (UnityEditor.MenuItem item in method.GetCustomAttributes(typeof(UnityEditor.MenuItem), false)) paths.Add(item.menuItem);
-            CollectionAssert.AreEqual(new[] { "Tools/TokageWorks/Install AI Integration (Claude Code, Codex, Cursor)..." }, paths);
+            CollectionAssert.AreEqual(new[] { "Tools/TokageWorks/Install AI Integration..." }, paths);
             string manual = File.ReadAllText(Path.Combine(Path.GetDirectoryName(Application.dataPath), "Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.md"));
-            StringAssert.Contains("`Tools > TokageWorks > Install AI Integration (Claude Code, Codex, Cursor)...`", manual);
+            StringAssert.Contains("`Tools > TokageWorks > Install AI Integration...`", manual);
         }
 
         [Test]

@@ -12,7 +12,7 @@ namespace TokageWorks
     /// </summary>
     internal sealed class CableAiIntegrationWindow : EditorWindow
     {
-        private const string MENU_PATH = "Tools/TokageWorks/Install AI Integration (Claude Code, Codex, Cursor)...";
+        private const string MENU_PATH = "Tools/TokageWorks/Install AI Integration...";
 
         private List<CableEditSession.AiIntegrationRow> rows;
         private double checkedAt;
