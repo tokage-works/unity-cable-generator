@@ -29,14 +29,9 @@ namespace TokageWorks
             Vector3 position = terminal.position;
             Vector3 direction = terminal.forward;
             // 端子の軸は「端点へ入っていく向き」= -direction（CableMeshBuilder.AddConnector と同じ規則）
-            CableConnectorType connector = s.ResolvedConnector(isStart);
             float roll = TerminalRoll(s, isStart, terminal);
             float currentRoll = isStart ? s.startConnectorRoll : s.endConnectorRoll;
-            // L字のプラグ（DC・ミニプラグ）は丸いので、差し込み口の回転に決まりはない。回転（ケーブルの出る向き）は使う人が決める。
-            // AC アダプターは刃があるので、差し込み口の向きで決まる
-            bool free = CableConnectorBuilder.IsLShaped(connector) && !CableConnectorBuilder.LExitFollowsPort(connector);
-            bool rollChanged = connector != CableConnectorType.None && !free &&
-                               Mathf.Abs(Mathf.DeltaAngle(currentRoll, roll)) > 0.01f;
+            bool rollChanged = RollFollowsTerminal(s, isStart) && Mathf.Abs(Mathf.DeltaAngle(currentRoll, roll)) > 0.01f;
             bool changed = (cp.position - position).sqrMagnitude > 1e-10f || Vector3.Angle(cp.direction, direction) > 0.01f || rollChanged;
             if (!changed) return false;
             cp.position = position;
@@ -47,6 +42,17 @@ namespace TokageWorks
                 else s.endConnectorRoll = roll;
             }
             return true;
+        }
+
+        /// <summary>
+        /// この端の端子の回転を、つなぐ先の上（+Y）で決めるか。端子の無い端と、丸い L字のプラグ（DC・ミニプラグ）は決めない
+        /// （丸いので差し込み口の回転に決まりはなく、ケーブルの出る向きは使う人が決める）。AC アダプターは刃があるので決める
+        /// </summary>
+        public static bool RollFollowsTerminal(CableSettings s, bool isStart)
+        {
+            CableConnectorType connector = s.ResolvedConnector(isStart);
+            if (connector == CableConnectorType.None) return false;
+            return !(CableConnectorBuilder.IsLShaped(connector) && !CableConnectorBuilder.LExitFollowsPort(connector));
         }
 
         /// <summary>

@@ -1,6 +1,6 @@
 ---
 name: procedural-cable-generator
-description: Unity のエディター拡張「Procedural Cable Generator」（TokageWorks）で、ケーブルのメッシュを C# のスクリプトから作る。VRChat のワールドなどで「機材をケーブルでつないで」「電源を床に這わせて」「マイクスタンドに巻いて」と頼まれたとき、CableAutoRouter や CableConnection を使うコードを書くとき、作ったケーブルを機材の移動に合わせて作り直すときに使う。
+description: Unity のエディター拡張「Procedural Cable Generator」（TokageWorks）で、ケーブルのメッシュを C# のスクリプトから作る。VRChat のワールドなどで「機材をケーブルでつないで」「電源を床に這わせて」「マイクスタンドに巻いて」と頼まれたとき、CableAutoRouter や CableConnection を使うコードを書くとき、作ったケーブルを機材の移動に合わせて作り直すとき、今あるケーブルの端子やプリセットを替えるとき、ツールを更新したあとにメッシュを作り直すときに使う。
 ---
 
 # Procedural Cable Generator をスクリプトから使う
@@ -10,6 +10,8 @@ description: Unity のエディター拡張「Procedural Cable Generator」（To
 1 本のケーブルは、「どこから」「どこへ」「どのプリセットで」を書いた `CableConnection` 1 つです。渡すと、形を作り、重力でなじませ、メッシュをアセットに保存し、シーンに置くところまで行います。返ったときには、なじませまで済んでいます（あとから別に呼ぶものはありません）。
 
 ## 進め方
+
+新しく作るときは、この節から読みます。今あるケーブルを直すときは「今あるケーブルを直す」の節を、ツールを更新したあとは「ツールを更新したら」の節を読みます。
 
 1. シーンを調べる。機材と、つなぐ先（差し込み口の目印）の階層パスを集める（`CableAutoRouter.ListPorts()` で一覧にできる）。
 2. `CableConnection` の配列を書き、`CableAutoRouter.ConnectAllReport` に渡す。
@@ -312,6 +314,9 @@ public static class WireBooth
 | `fromPath`・`toPath`、`from`・`to` | 記録してあるつなぐ先と、いま見つかる Transform（見つからなければ null） |
 | `startConnector`・`endConnector` | 両端の端子 |
 | `startPlugReversed`・`endPlugReversed` | 端子を 180 度逆に挿してあるか（AC アダプターの本体だけ） |
+| `preset` | 今の設定に合うプリセットの英数字の名前。合わなければ空（ウィンドウでは「カスタム」） |
+| `color`・`connectorColor` | ケーブルの色と、端子の帯の色 |
+| `scripted` | スクリプトで作ったケーブルか。作り直しは、作ったときの記録から行う（人がウィンドウで開いて保存すると false になる） |
 | `length`・`diameter` | 全長と太さ (m) |
 | `fasteners`・`wraps` | 留めてある点の数と、棒への巻きつけの数 |
 | `waypoints` | 両端を除いた中間点（ワールド座標） |
@@ -319,6 +324,54 @@ public static class WireBooth
 | `startGap`・`endGap`、`EndsMatch` | 端とつなぐ先のずれ (m。見つからなければ -1)と、両端とも合っているか |
 
 `CableAutoRouter.Describe(ケーブル)` は 1 本ぶんを返します（保存済みのケーブルでなければ null）。
+
+## 今あるケーブルを直す
+
+作ってあるケーブルは、消して作り直す前に、下の関数で直します。消すと、人がウィンドウで整えた形や留め具も消えます。
+
+1. `CableAutoRouter.DescribeUnder(親)` で一覧にする（読むだけ）。`preset`・`scripted`・`color`・`connectorColor` も見られる（上の表）。
+2. 端子を替える前に、機材の実物の端子と、プロジェクトの README などの記録を確かめる。端子が口に合わないケーブルは、わざと付けた変換ケーブルかもしれない。「合う端子の印が無い口」の表は、新しく作るときの目安で、今あるケーブルの端子を替える理由にはならない。分からなければ人に聞く。
+3. 下の表から関数を選ぶ。
+
+| したいこと | 呼ぶもの |
+|---|---|
+| 端子・プリセット・太さ・色を替える | `CableAutoRouter.ChangeReport(ケーブル, new CableChange { ... })`。書いた項目だけを替える。中間点・留める点・巻きつけは残し、形をなじませ直す（手で直した形と固定は消える）。色だけなら形はそのまま |
+| 機材を動かした・つなぐ先を回した | `CableAutoRouter.RegenerateUnderReport(親, 確認の関数)`（「作ったあと」の節） |
+| つなぐ先の名前や親を変えた | `CableAutoRouter.RewritePathsReport(ケーブル, 古いパスの先頭, 新しいパスの先頭)` |
+| 通る所を変える | そのケーブルを消して、新しい中間点で作り直す |
+
+`CableChange` の項目は `preset`、`startConnector`・`endConnector`、`startCustomConnector`・`endCustomConnector`、`connectorColor`、`color`、`diameter`、`startPlugReversed`・`endPlugReversed` で、書き方は `CableConnection` と同じです。プリセットを当ててから、ほかの項目で上書きします（ウィンドウでプリセットを選び直すのと同じ）。読めない値や、つなぐ先が見つからない端があれば、何も変えずに `Failed` が返ります。スクリプトで作ったケーブルは作ったときの記録も替わるので、あとで作り直しても替えた端子のままです。上書きの前に控えを取るので、人はウィンドウの「元に戻す」で戻せます。
+
+```csharp
+    [MenuItem("Tools/Fix Cables")]
+    public static void FixExistingCables()
+    {
+        GameObject parent = GameObject.Find("Booth/Cables");
+        if (parent == null) return;
+        // 今あるケーブルを一覧にする（読むだけ）
+        foreach (CableInfo c in CableAutoRouter.DescribeUnder(parent.transform))
+        {
+            Debug.Log(c.line + " preset=" + c.preset + " scripted=" + c.scripted + " color=" + c.color);
+        }
+        // 1 本の端子を替える（機材の実物の端子を確かめてから）
+        GameObject laptop = GameObject.Find("Booth/Cables/Pwr_Laptop");
+        if (laptop != null)
+        {
+            CableAutoRouter.Result r = CableAutoRouter.ChangeReport(laptop,
+                new CableChange { preset = "ac-adapter-wall", endConnector = "UsbC" });
+            if (r.Failed) Debug.LogError(r.line);
+            else Debug.Log(r.line);
+        }
+    }
+```
+
+`internal` の関数をリフレクションで呼ばないでください。ここに無いことをしたいときは、人に伝えます。
+
+なじませ直しは、1 本で 10〜20 秒ほどかかることがあり、そのあいだ Unity は止まります（`ChangeReport` と、形を作り直す `RegenerateUnderReport`）。MCP などから呼ぶときは、何本かずつに分けるか、結果を待つ時間を長くとります。
+
+## ツールを更新したら
+
+保存したケーブルは、ツールを更新しても形も見た目も変わりません。何もしなくてかまいません。新しい版の端子の形にしたいときだけ、`CableAutoRouter.RemeshUnderReport(親)` を呼びます。点・形・設定はそのままで、メッシュだけを今の版で作り直します（結果は `Remeshed`）。
 
 ## 結果の読み方
 
@@ -329,7 +382,7 @@ public static class WireBooth
 | `report.text` | 全部のケーブルの行（`result.line`）を改行でつないだ文。人に見せる用 |
 | `report.Count(kind)` | その種類の結果の本数（`report.Count(CableAutoRouter.ResultKind.Rebuilt)` など） |
 | `report.results[i]` | 渡した順の、1 本ごとの結果 |
-| `result.kind` | `Made`（作った）、`Rebuilt`（作り直した）、`Nudged`（端だけ寄せた）、`Rewritten`、`Unchanged`、`Skipped`、`Failed`、`Held`（確認が要るので止めた） |
+| `result.kind` | `Made`（作った）、`Rebuilt`（作り直した）、`Nudged`（端だけ寄せた）、`Rewritten`、`Unchanged`、`Skipped`、`Failed`、`Held`（確認が要るので止めた）、`Remeshed`（形はそのままで、メッシュと色だけ作り直した） |
 | `result.cable` | 作ったケーブルの GameObject。失敗なら null |
 | `result.line`・`result.message` | 1 行の文と、理由や知らせ |
 | `result.startMoved`・`result.endMoved` | 作り直しで、端がつなぐ先までどれだけ離れていたか (m)。作り直し以外は 0 |
@@ -349,8 +402,8 @@ public static class WireBooth
 
 ## 作ったあと
 
-- 機材を動かしたら、`CableAutoRouter.RegenerateUnderReport(親, text => { Debug.Log(text); return true; })` で、親の下のケーブルをつなぐ先に合わせて作り直せます。太さ・端子・色は作ったときのまま、経路と長さだけ決め直します。動いていないケーブルは `Unchanged` で返ります。中間点（`waypoints`）と巻きつけの軸は、作ったときに書いたワールド座標のまま残り、機材といっしょには動きません。通る所も変えたいときは、そのケーブルを消して、新しい中間点で作り直します。
-- 2 つ目の引数は確認の関数です。端が 1 cm 以上動くケーブルがあると、どのケーブルがどれだけ動くかの文を渡して 1 回だけ呼ばれ（全部のケーブルの分が、改行でつながっています）、true を返すと作り直します。null を渡すと、確認が取れないので何も変えずに `report.cancelled` が true で返ります（`results` は空）。人に頼まれた作り直しなら、文をログに出して true を返します。
+- 機材を動かしたら、`CableAutoRouter.RegenerateUnderReport(親, text => { Debug.Log(text); return true; })` で、親の下のケーブルをつなぐ先に合わせて作り直せます。太さ・端子・色は作ったときのまま、経路と長さだけ決め直します。動いていないケーブルは `Unchanged` で返ります。中間点（`waypoints`）と巻きつけの軸は、作ったときに書いたワールド座標のまま残り、機材といっしょには動きません。通る所も変えたいときは、そのケーブルを消して、新しい中間点で作り直します。端子やプリセットだけを替えるときは、消さずに `ChangeReport` を使います（「今あるケーブルを直す」の節）。
+- 2 つ目の引数は確認の関数です。端が 1 cm 以上動くケーブルや、端子が回るケーブル（つなぐ先を +Z の軸で回したとき）があると、どのケーブルがどれだけ動くかの文を渡して 1 回だけ呼ばれ（全部のケーブルの分が、改行でつながっています）、true を返すと作り直します。null を渡すと、確認が取れないので何も変えずに `report.cancelled` が true で返ります（`results` は空）。人に頼まれた作り直しなら、文をログに出して true を返します。
 - 同じ `name` でもう一度作ると、別のケーブルがもう 1 本でき、アセットは `名前 1.asset` のように番号が付きます（前のアセットは上書きしない）。やり直すときは、前のオブジェクトとアセットを消してから作ります。
 - シーンに残るのは `MeshFilter` と `MeshRenderer` だけです。つなぐ先のパスや中間点は、保存先のアセット（`CableData`）が覚えています。中身は `CableAutoRouter.Describe(ケーブル)` で確かめられます（上の例）。もっと細かく見るときは、`CableAssetBaker.TryFindAsset(ケーブル, out CableData data)` で取り、`data.controlPoints`（留める点は `fastener` が `CableFastenerType.None` でない。棒に巻く点は `wrap` が true。`position` はケーブルの GameObject から見た位置で、ワールド座標は `ケーブル.transform.TransformPoint` で出す）や、`data.settings.cableLength`（全長）、`data.settings.startConnector`・`endConnector`（端子）を見ます。
 - RCA の左右のように口が 2 つずつあるときは、1 本ずつ 2 本作ります（`av-rca` は、3 つの端子が 1 本にまとまったケーブル）。端子の帯の色は `connectorColor` で分けます（右は `Red`、左は `White`）。

@@ -37,6 +37,8 @@ namespace TokageWorks
             Failed,
             // 確認が要る変更なので、何も変えずに止めた
             Held,
+            // 形は変えずに、メッシュ（と色）だけ作り直した
+            Remeshed,
         }
 
         /// <summary>ケーブル 1 本の結果</summary>
@@ -54,7 +56,7 @@ namespace TokageWorks
 
             public bool Failed => kind == ResultKind.Failed;
             /// <summary>ケーブルか記録を書き換えたか</summary>
-            public bool Changed => kind == ResultKind.Made || kind == ResultKind.Rebuilt || kind == ResultKind.Nudged || kind == ResultKind.Rewritten;
+            public bool Changed => kind == ResultKind.Made || kind == ResultKind.Rebuilt || kind == ResultKind.Nudged || kind == ResultKind.Rewritten || kind == ResultKind.Remeshed;
             public override string ToString() => line;
         }
 
@@ -261,8 +263,12 @@ namespace TokageWorks
             public float distance;
             // 向きの差（度）。向き指定を使わない端では 0
             public float angle;
-            /// <summary>端子がないか、端が端子に一致している</summary>
-            public bool Matches => terminal == null || (distance <= END_TOLERANCE && angle <= END_ANGLE_TOLERANCE);
+            /// <summary>端子の回転の差（度）。つなぐ先の上（+Y）で回転を決めない端（端子なし・丸い L字のプラグ）では 0</summary>
+            public float roll;
+            // 回転を合わせると、コードの出る所が動く（AC アダプターの本体）。形を作り直す
+            internal bool rollMovesCord;
+            /// <summary>端子がないか、端が端子に一致している（位置・向き・端子の回転）</summary>
+            public bool Matches => terminal == null || (distance <= END_TOLERANCE && angle <= END_ANGLE_TOLERANCE && roll <= END_ANGLE_TOLERANCE);
         }
 
         /// <summary>端と端子のずれを測る（data はワールド座標）。端子が null なら、ずれなし</summary>
@@ -312,6 +318,9 @@ namespace TokageWorks
             public RegenerateKind kind;
             public Transform from;
             public Transform to;
+            // 見つかったつなぐ先のパス（アセットか、スクリプトの記録のどちらか）。作り直すときに両方をこれにそろえる
+            internal string fromPath;
+            internal string toPath;
             public EndOffset start = new EndOffset();
             public EndOffset end = new EndOffset();
             // つまんで直した形や、手で固定した点がある
@@ -321,8 +330,9 @@ namespace TokageWorks
             public string Label => cable != null ? cable.name : "(null)";
             public float MaxDistance => Mathf.Max(start.distance, end.distance);
             public float MaxAngle => Mathf.Max(start.angle, end.angle);
-            /// <summary>実行の前に、人に確かめるべき変更か（形を作り直す、または端が 1 cm 以上動く）</summary>
-            public bool NeedsConfirm => kind == RegenerateKind.Rebuild || (kind == RegenerateKind.Nudge && MaxDistance >= CONFIRM_DISTANCE);
+            /// <summary>実行の前に、人に確かめるべき変更か（形を作り直す、端が 1 cm 以上動く、または端子が回る）</summary>
+            public bool NeedsConfirm => kind == RegenerateKind.Rebuild || (kind == RegenerateKind.Nudge &&
+                (MaxDistance >= CONFIRM_DISTANCE || Mathf.Max(start.roll, end.roll) > END_ANGLE_TOLERANCE));
 
             /// <summary>何が起きるかを 1 行で書く（確認のダイアログと点検の一覧に使う）</summary>
             public string Describe()
@@ -346,6 +356,7 @@ namespace TokageWorks
                     parts.Add(offset.distance >= 0.01f ? L.F("{0}が {1:0} cm 動きます", name, offset.distance * 100f) : L.F("{0}が {1:0.#} mm 動きます", name, offset.distance * 1000f));
                 }
                 if (offset.angle > END_ANGLE_TOLERANCE) parts.Add(L.F("{0}の向きが {1:0} 度変わります", name, offset.angle));
+                if (offset.roll > END_ANGLE_TOLERANCE) parts.Add(L.F("{0}の端子が {1:0} 度回ります", name, offset.roll));
             }
         }
 
@@ -388,6 +399,32 @@ namespace TokageWorks
         public static string RewritePaths(GameObject bakedCable, string oldPrefix, string newPrefix, bool exact = false)
         {
             return CableRegenerator.RewritePaths(bakedCable, oldPrefix, newPrefix, exact);
+        }
+
+        /// <summary>
+        /// 保存済みのケーブル 1 本の、端子やプリセットを替える。書いた項目だけを替え、中間点・留める点・巻きつけは残して、形をなじませ直す
+        /// （手で直した形と固定は消える）。色だけを替えたときは、形はそのままでメッシュだけ作り直す。
+        /// スクリプトで作ったケーブルは、作ったときの記録も替えるので、あとで作り直しても替えた設定のまま。
+        /// 上書きの前に控えを取る（ウィンドウの「元に戻す」で戻せる）。読めない値や、つなぐ先が見つからない端があれば、何も変えずに Failed を返す
+        /// </summary>
+        public static Result ChangeReport(GameObject bakedCable, CableChange change)
+        {
+            return CableChanger.Change(bakedCable, change);
+        }
+
+        /// <summary>
+        /// 保存したデータ（点・形・設定）は変えずに、今の版のコードでメッシュだけ作り直す（ツールを更新して、端子の形などが変わったとき）。
+        /// 上書きの前に控えを取る
+        /// </summary>
+        public static Result RemeshReport(GameObject bakedCable)
+        {
+            return CableChanger.Remesh(bakedCable);
+        }
+
+        /// <summary>parent（とその子孫）にある保存済みのケーブルの、メッシュだけを作り直す。1 本ごとの結果を返す</summary>
+        public static Report RemeshUnderReport(Transform parent)
+        {
+            return CableChanger.RemeshUnder(parent);
         }
 
         /// <summary>RewritePaths と同じことをして、結果を返す</summary>
@@ -581,6 +618,12 @@ namespace TokageWorks
 
         internal static CableData Solve(CableConnection c, CableData existing, out string message, Transform knownFrom, Transform knownTo)
         {
+            return Solve(c, existing, out message, knownFrom, knownTo, null);
+        }
+
+        /// <param name="settings">作り直すときに、保存した設定の代わりに使う設定（端子やプリセットを替えたとき）。null なら保存した設定</param>
+        internal static CableData Solve(CableConnection c, CableData existing, out string message, Transform knownFrom, Transform knownTo, CableSettings settings)
+        {
             if (c == null)
             {
                 message = L.T("指定が null です。");
@@ -609,7 +652,7 @@ namespace TokageWorks
                 {
                     // 作り直すときは、前に作ったときの設定（太さ・硬さ・端子・色など）をそのまま使い、経路と長さだけ決め直す。
                     // プリセットは作るときに読み込むだけ。ツールの更新でプリセットの中身が変わっても、作ったケーブルは変わらない
-                    data.settings = existing.settings.Clone();
+                    data.settings = (settings ?? existing.settings).Clone();
                     s = data.settings;
                 }
                 else
@@ -860,6 +903,12 @@ namespace TokageWorks
         /// </summary>
         internal static CableData SolveFromAsset(CableData asset, GameObject bakedCable, out string message)
         {
+            return SolveFromAsset(asset, bakedCable, out message, null);
+        }
+
+        /// <param name="settings">保存した設定の代わりに使う設定（端子やプリセットを替えたとき）。null なら保存した設定</param>
+        internal static CableData SolveFromAsset(CableData asset, GameObject bakedCable, out string message, CableSettings settings)
+        {
             Transform from = null;
             Transform to = null;
             if (!string.IsNullOrEmpty(asset.fromPath))
@@ -891,6 +940,7 @@ namespace TokageWorks
                     message = L.T("制御点がありません。");
                     return null;
                 }
+                if (settings != null) data.settings = settings.Clone();
                 if (from != null) CableTerminalService.ApplyTerminal(data, true, from);
                 if (to != null) CableTerminalService.ApplyTerminal(data, false, to);
                 data.ApplyAutoLength();

@@ -20,7 +20,7 @@ namespace TokageWorks
             return asset != null && (HasScriptRecord(asset) || asset.HasTerminalLink);
         }
 
-        private static bool HasScriptRecord(CableData asset)
+        internal static bool HasScriptRecord(CableData asset)
         {
             return asset.autoRouted && !string.IsNullOrEmpty(asset.routeJson);
         }
@@ -34,6 +34,15 @@ namespace TokageWorks
             offset.distance = Vector3.Distance(cp.position, terminal.position);
             // つなぐ先に従う端は、向き指定の ON/OFF に関係なく、つなぐ先の向きを記録している
             offset.angle = cp.direction.sqrMagnitude > 1e-8f ? Vector3.Angle(cp.direction, terminal.forward) : 0f;
+            // 端子の回転。つなぐ先を +Z の軸で回しただけでも（位置と +Z の向きが同じでも）、端子の上の向きが変わる
+            CableSettings s = data.settings;
+            if (CableTerminalService.RollFollowsTerminal(s, isStart))
+            {
+                float current = isStart ? s.startConnectorRoll : s.endConnectorRoll;
+                offset.roll = Mathf.Abs(Mathf.DeltaAngle(current, CableTerminalService.TerminalRoll(s, isStart, terminal)));
+                // AC アダプターの本体は、回すとコードの出る所が動くので、形を作り直す
+                offset.rollMovesCord = offset.roll > CableAutoRouter.END_ANGLE_TOLERANCE && CableConnectorBuilder.LExitFollowsPort(s.ResolvedConnector(isStart));
+            }
             return offset;
         }
 
@@ -85,6 +94,44 @@ namespace TokageWorks
         }
 
         /// <summary>
+        /// 端のつなぐ先を探す。アセットのパスと、スクリプトの記録（routeJson）のパスの両方で探し、
+        /// 両方で別の物が見つかったら、ケーブルの端に近いほうにする（2 つが食い違っていても、作り直しで失敗しないように）。
+        /// 記録の無い端なら true で、terminal は null。記録があるのに見つからなければ false（path は探したパス）
+        /// </summary>
+        private static bool FindEnd(GameObject cable, CableData asset, CableConnection record, bool isStart, out Transform terminal, out string path)
+        {
+            terminal = null;
+            string assetPath = isStart ? asset.fromPath : asset.toPath;
+            string recordPath = record == null ? null : (isStart ? record.fromPath : record.toPath);
+            path = !string.IsNullOrEmpty(assetPath) ? assetPath : recordPath;
+            if (string.IsNullOrEmpty(path)) return true;
+            Vector3? end = CableTerminalService.EndWorld(asset, cable, isStart);
+            Transform byAsset = string.IsNullOrEmpty(assetPath) ? null : CableTerminalService.FindTerminal(cable.transform, assetPath, end);
+            Transform byRecord = string.IsNullOrEmpty(recordPath) || recordPath == assetPath ? null : CableTerminalService.FindTerminal(cable.transform, recordPath, end);
+            if (byAsset != null && byRecord != null && byAsset != byRecord && end.HasValue
+                && (byRecord.position - end.Value).sqrMagnitude < (byAsset.position - end.Value).sqrMagnitude)
+            {
+                byAsset = null;
+            }
+            if (byAsset != null) terminal = byAsset;
+            else if (byRecord != null) { terminal = byRecord; path = recordPath; }
+            return terminal != null;
+        }
+
+        /// <summary>上書きする作業用のデータの記録を、見つかったつなぐ先のパスにそろえる（アセットと routeJson の両方）</summary>
+        internal static void SyncRecord(CableData working, CableAutoRouter.RegeneratePlan plan)
+        {
+            if (plan.from != null) working.fromPath = plan.fromPath;
+            if (plan.to != null) working.toPath = plan.toPath;
+            if (!working.autoRouted || string.IsNullOrEmpty(working.routeJson)) return;
+            CableConnection c = JsonUtility.FromJson<CableConnection>(working.routeJson);
+            if (c == null) return;
+            if (plan.from != null) c.fromPath = plan.fromPath;
+            if (plan.to != null) c.toPath = plan.toPath;
+            working.routeJson = JsonUtility.ToJson(c);
+        }
+
+        /// <summary>
         /// 作り直す前に、端がどれだけ動くかを測って、何をするかを決める。何も書き換えない。
         /// つなぐ先が動いていなければ何もしない。ずれが小さければ形を残して端だけ寄せ、大きければ形を作り直す。
         /// </summary>
@@ -102,37 +149,26 @@ namespace TokageWorks
                 plan.note = L.T("つなぐ先の記録がありません。");
                 return plan;
             }
-            string fromPath = asset.fromPath;
-            string toPath = asset.toPath;
+            CableConnection record = null;
             if (HasScriptRecord(asset))
             {
-                CableConnection c = JsonUtility.FromJson<CableConnection>(asset.routeJson);
-                if (c == null)
+                record = JsonUtility.FromJson<CableConnection>(asset.routeJson);
+                if (record == null)
                 {
                     plan.note = L.T("記録を読めませんでした。");
                     return plan;
                 }
-                fromPath = c.fromPath;
-                toPath = c.toPath;
             }
             plan.kind = CableAutoRouter.RegenerateKind.Fail;
-            if (!string.IsNullOrEmpty(fromPath))
+            if (!FindEnd(bakedCable, asset, record, true, out plan.from, out plan.fromPath))
             {
-                plan.from = CableTerminalService.FindTerminal(bakedCable.transform, fromPath, CableTerminalService.EndWorld(asset, bakedCable, true));
-                if (plan.from == null)
-                {
-                    plan.note = L.F("始点のつなぐ先が見つかりません: {0}", fromPath);
-                    return plan;
-                }
+                plan.note = L.F("始点のつなぐ先が見つかりません: {0}", plan.fromPath);
+                return plan;
             }
-            if (!string.IsNullOrEmpty(toPath))
+            if (!FindEnd(bakedCable, asset, record, false, out plan.to, out plan.toPath))
             {
-                plan.to = CableTerminalService.FindTerminal(bakedCable.transform, toPath, CableTerminalService.EndWorld(asset, bakedCable, false));
-                if (plan.to == null)
-                {
-                    plan.note = L.F("終点のつなぐ先が見つかりません: {0}", toPath);
-                    return plan;
-                }
+                plan.note = L.F("終点のつなぐ先が見つかりません: {0}", plan.toPath);
+                return plan;
             }
 
             // 保存した端（オブジェクトのローカル座標）をワールドへ出して、端子と比べる
@@ -158,7 +194,8 @@ namespace TokageWorks
                 foreach (bool pinned in asset.userPinned) plan.handEdited |= pinned;
             }
             if (plan.start.Matches && plan.end.Matches) plan.kind = CableAutoRouter.RegenerateKind.Unchanged;
-            else if (asset.HasShape && plan.MaxDistance <= CableAutoRouter.NUDGE_DISTANCE && plan.MaxAngle <= CableAutoRouter.NUDGE_ANGLE) plan.kind = CableAutoRouter.RegenerateKind.Nudge;
+            else if (asset.HasShape && plan.MaxDistance <= CableAutoRouter.NUDGE_DISTANCE && plan.MaxAngle <= CableAutoRouter.NUDGE_ANGLE
+                     && !plan.start.rollMovesCord && !plan.end.rollMovesCord) plan.kind = CableAutoRouter.RegenerateKind.Nudge;
             else plan.kind = CableAutoRouter.RegenerateKind.Rebuild;
             return plan;
         }
@@ -242,6 +279,7 @@ namespace TokageWorks
             if (working == null) return CableAutoRouter.Make(plan.cable, CableAutoRouter.ResultKind.Failed, L.F("{0}: 失敗 → {1}", label, message), message);
             try
             {
+                SyncRecord(working, plan);
                 // 端の位置は端子の 1 か所だけで決める。ずれたままでは保存しない
                 if (!MeasureEnd(working, true, plan.from).Matches || !MeasureEnd(working, false, plan.to).Matches)
                 {
@@ -292,23 +330,42 @@ namespace TokageWorks
             {
                 if (string.IsNullOrEmpty(path) || !path.StartsWith(oldPrefix, StringComparison.Ordinal)) return path;
                 if (exact && path.Length != oldPrefix.Length) return path;
-                changed = true;
                 return newPrefix + path.Substring(oldPrefix.Length);
             }
-            c.fromPath = Replace(c.fromPath);
-            c.toPath = Replace(c.toPath);
+            // アセットのパスを書き換えた端は、スクリプトの記録の同じ端もアセットと同じ値にする（前に食い違っていても、ここでそろう）。
+            // アセットのパスが当たらず、記録のパスだけが当たった端は、記録だけを書き換える
+            string fromPath = asset.fromPath, toPath = asset.toPath;
+            void RewriteEnd(ref string assetPath, ref string recordPath)
+            {
+                string renamed = Replace(assetPath);
+                if (renamed != assetPath)
+                {
+                    assetPath = renamed;
+                    recordPath = renamed;
+                    changed = true;
+                    return;
+                }
+                string renamedRecord = Replace(recordPath);
+                if (renamedRecord != recordPath)
+                {
+                    recordPath = renamedRecord;
+                    changed = true;
+                }
+            }
+            RewriteEnd(ref fromPath, ref c.fromPath);
+            RewriteEnd(ref toPath, ref c.toPath);
             if (!changed) return CableAutoRouter.Make(bakedCable, CableAutoRouter.ResultKind.Unchanged, L.F("{0}: 変更なし", label));
 
             Undo.RecordObject(asset, "Rewrite Cable Paths");
-            asset.fromPath = c.fromPath;
-            asset.toPath = c.toPath;
+            asset.fromPath = script ? fromPath : c.fromPath;
+            asset.toPath = script ? toPath : c.toPath;
             if (script) asset.routeJson = JsonUtility.ToJson(c);
             EditorUtility.SetDirty(asset);
             AssetDatabase.SaveAssetIfDirty(asset);
 
-            var sb = new StringBuilder($"{label}: {c.fromPath} → {c.toPath}");
-            if (!string.IsNullOrEmpty(c.fromPath) && CableTerminalService.FindTerminal(bakedCable.transform, c.fromPath) == null) sb.Append(L.T(" | 始点が見つかりません"));
-            if (!string.IsNullOrEmpty(c.toPath) && CableTerminalService.FindTerminal(bakedCable.transform, c.toPath) == null) sb.Append(L.T(" | 終点が見つかりません"));
+            var sb = new StringBuilder($"{label}: {asset.fromPath} → {asset.toPath}");
+            if (!string.IsNullOrEmpty(asset.fromPath) && CableTerminalService.FindTerminal(bakedCable.transform, asset.fromPath) == null) sb.Append(L.T(" | 始点が見つかりません"));
+            if (!string.IsNullOrEmpty(asset.toPath) && CableTerminalService.FindTerminal(bakedCable.transform, asset.toPath) == null) sb.Append(L.T(" | 終点が見つかりません"));
             return CableAutoRouter.Make(bakedCable, CableAutoRouter.ResultKind.Rewritten, sb.ToString());
         }
 

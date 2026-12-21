@@ -20,6 +20,7 @@ list が null です。		list is null.
 {0}が {1:0} cm 動きます		{0} moves {1:0} cm
 {0}が {1:0.#} mm 動きます		{0} moves {1:0.#} mm
 {0}の向きが {1:0} 度変わります		{0} direction changes by {1:0} degrees
+{0}の端子が {1:0} 度回ります		{0} connector turns by {1:0} degrees
 （階層パスが空です）		 (the hierarchy path is empty)
 （シーンのいちばん上に「{0}」がありません）		 (there is no "{0}" at the top of the scene)
 （「{0}」までは見つかり、その下に「{1}」がありません）		 (found up to "{0}", but there is no "{1}" under it)
@@ -246,6 +247,24 @@ AI 連携をアンインストールできませんでした: {0}		Could not uni
 {0}: 控えのファイルがありません		{0}: no backup file
 {0}: 元のアセットがないので戻しません		{0}: not restored because the original asset is missing
 {0}: 戻した		{0}: restored
+# --- Services/CableChanger.cs
+Bake 済みのケーブルではありません。		Not a saved cable. 
+{0}: 変更なし		{0}: no change
+記録を読めませんでした。		Could not read the record.
+端子・プリセットの変更: {0}		Change connectors or preset: {0}
+BakeUpdate に失敗しました。		BakeUpdate failed. 
+{0}: 色を替えた（形はそのまま）		{0}: changed the color (shape kept)
+端をつなぐ先に合わせられませんでした。		Could not fit the end to the port. 
+手で直した形と固定は消えました。		The hand-adjusted shape and pins were cleared.
+{0}: 端子・プリセットを替えて、形をなじませ直した 全長 {1:0.00} m{2}		{0}: changed connectors or preset and re-settled the shape, length {1:0.00} m{2}
+{0}: スキップ → Bake 済みのケーブルではありません。		{0}: skipped → Not a saved cable. 
+メッシュの作り直し: {0}		Rebuild mesh: {0}
+形がありません。		There is no shape.
+{0}: メッシュを作り直した（形はそのまま）		{0}: rebuilt the mesh (shape kept)
+parent が null です。		parent is null. 
+{0}: 保存したケーブルがありません。		{0}: no saved cables.
+メッシュの作り直し {0} 本		Rebuild mesh for {0} cable(s)
+メッシュを作り直しています		Rebuilding meshes
 # --- Services/CableEditSession.Screen.cs
 編集中：{0}		Editing: {0}
 新しいケーブル		New cable
@@ -264,6 +283,7 @@ AI 連携をアンインストールできませんでした: {0}		Could not uni
 {0} を、差し込み口（つなぐ先）「{1}」につないでいる		{0}, connected to port (socket) "{1}"
 {0}。差し込み口（つなぐ先）には、つないでいない		{0}. Not connected to a port (socket)
 、向き {0:0} 度		, direction {0:0} deg
+、端子の回転 {0:0} 度		, connector turned {0:0} deg
 つなぐ先と {0} 離れています。		It is {0} away from the port. 
 このつなぐ先は {0} 用です。{1}		This port is for {0}. {1}
 この端には端子が付いていません。		This end has no connector. 
@@ -413,27 +433,20 @@ AC アダプター		AC adapter
 Collider のレイヤー（{0}）が、衝突レイヤーに入っていません		The Collider's layer ({0}) is not in the collision layers
 Collider が Trigger です		The Collider is a Trigger
 # --- Services/CableRegenerator.cs
-Bake 済みのケーブルではありません。		Not a saved cable. 
 つなぐ先の記録がありません。		No port record. 
-記録を読めませんでした。		Could not read the record.
 {0}: 止めた → {1}		{0}: stopped → {1}
 確認が要る変更なので、何も変えていません。		This change needs confirmation, so nothing was changed. 
 作り直し: {0}		Rebuild: {0}
 {0}: スキップ → {1}		{0}: skipped → {1}
 {0}: 変更なし（つなぐ先は動いていません）		{0}: no change (the ports have not moved)
 つなぐ先は動いていません。		The ports have not moved. 
-端をつなぐ先に合わせられませんでした。		Could not fit the end to the port. 
-BakeUpdate に失敗しました。		BakeUpdate failed. 
 端だけ寄せた		Moved ends only
 作り直した		Rebuilt
 {0}: {1} 全長 {2:0.00} m{3}		{0}: {1}, length {2:0.00} m{3}
-{0}: スキップ → Bake 済みのケーブルではありません。		{0}: skipped → Not a saved cable. 
 {0}: スキップ → つなぐ先の記録がありません。		{0}: skipped → No port record. 
 {0}: スキップ → 記録を読めませんでした。		{0}: skipped → Could not read the record. 
-{0}: 変更なし		{0}: no change
  | 始点が見つかりません		 | Start not found
  | 終点が見つかりません		 | End not found
-parent が null です。		parent is null. 
 {0}: つなぐ先を記録したケーブルがありません。		{0}: no cables with recorded ports. 
 やめました。何も変えていません。\n{0}		Cancelled. Nothing was changed.\n{0}
 作り直し {0} 本		Rebuild {0} cables
@@ -450,6 +463,7 @@ parent が null です。		parent is null.
 端が {0:0} cm 離れている		End is {0:0} cm away
 端が {0:0.#} mm 離れている		End is {0:0.#} mm away
 向きが {0:0} 度ずれている		Direction is off by {0:0} deg
+端子の回転が {0:0} 度ずれている		Connector rotation is off by {0:0} deg
 「{0}」が「{1}」		"{0}" is "{1}"
 合わせ直しました。ただし、{0}を突き抜けています。一覧の「編集して直す」で開くと赤い印が出るので、その外側に中間点を足して、「重力でなじませる」を押してください。		Re-fitted. However, it passes through {0}. Open it with "Edit to fix" in the list to see red marks, add waypoints outside them, then press "Settle with gravity". 
 # --- Services/CableSceneQueries.cs

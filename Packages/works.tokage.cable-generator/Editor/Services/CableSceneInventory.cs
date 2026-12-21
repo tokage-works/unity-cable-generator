@@ -41,9 +41,12 @@ namespace TokageWorks
                             break;
                         case CableAutoRouter.RegenerateKind.Nudge:
                         case CableAutoRouter.RegenerateKind.Rebuild:
+                            // 位置 → 向き → 端子の回転（つなぐ先を +Z の軸で回しただけ）の順に、いちばん目に付くものを出す
                             row.note = plan.MaxDistance > CableAutoRouter.END_TOLERANCE
                                 ? (plan.MaxDistance >= 0.01f ? L.F("端が {0:0} cm 離れている", plan.MaxDistance * 100f) : L.F("端が {0:0.#} mm 離れている", plan.MaxDistance * 1000f))
-                                : L.F("向きが {0:0} 度ずれている", plan.MaxAngle);
+                                : plan.MaxAngle > CableAutoRouter.END_ANGLE_TOLERANCE
+                                    ? L.F("向きが {0:0} 度ずれている", plan.MaxAngle)
+                                    : L.F("端子の回転が {0:0} 度ずれている", Mathf.Max(plan.start.roll, plan.end.roll));
                             row.canAlign = true;
                             break;
                     }

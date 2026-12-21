@@ -1848,6 +1848,7 @@ svg .brace { fill: none; stroke: var(--fg); stroke-width: 1.5; }
 <tbody>
 <tr><td>動いていない（1 mm 未満、向きは 1 度未満）</td><td>何もしない</td></tr>
 <tr><td>5 cm 以内で、向きの変化が 10 度以内</td><td>端の近くだけを寄せる。つまんで直した形と固定はそのまま残る</td></tr>
+<tr><td>位置と向きは同じで、+Z（青い矢印）の軸で回っただけ</td><td>端子だけを、つなぐ先の上（+Y）に合わせて回す。形はそのまま。AC アダプターの本体は、コードの出る所が動くので、形を作り直す。回るケーブルは、上書きの前のダイアログに「終点の端子が 180 度回ります」のように出る </td></tr>
 <tr><td>それより大きい</td><td>保存した設定と中間点のまま、形を作り直して、なじませて、上書き保存する。つまんで直した形と固定は残らない（ダイアログにそう出る）</td></tr>
 </tbody></table></div>
 <ul>
@@ -2170,6 +2171,7 @@ svg .brace { fill: none; stroke: var(--fg); stroke-width: 1.5; }
 <tr><td>「端がつなぐ先と離れています」と出て保存できない</td><td>その端の枠で「つなぐ先を寄せる」か「ケーブルを寄せる」を選ぶ（<a href="#端とつなぐ先が離れていたら">8 章</a>）</td></tr>
 <tr><td>「つなぐ先が見つかりません」と出る</td><td>つなぐ先の名前か親が変わった。「つなぐ先」に入れ直して上書き保存する。使わないなら、知らせの右の「消す」を押す</td></tr>
 <tr><td>「つなぐ先が動いていたので、形を合わせ直しました」と出て保存されない</td><td>保存の直前につなぐ先が動いていた。形を確かめて、もう一度保存する</td></tr>
+<tr><td>つなぐ先を回して、端子の上下を変えたい</td><td>つなぐ先を +Z（青い矢印）の軸で回し、最初の画面の「離れているケーブルを合わせ直す」を押す。一覧の行には「端子の回転が 180 度ずれている」と出る。同じつなぐ先に挿すほかのケーブルの端子も回る </td></tr>
 <tr><td>上書き保存・合わせ直しを戻したい</td><td>Undo では戻らない。最初の画面の「元に戻す」を押す。戻せるのは直前の 1 回だけ（<a href="#直前の保存を元に戻す">5 章</a>）</td></tr>
 </tbody></table></div>
 <nav class="ch-nav" aria-label="前後の章"><a class="prev" href="#9-自分で用意する"><span>前の章</span>9. 自分で用意する</a><a class="next" href="#前の版100から更新するとき"><span>次の章</span>前の版（1.0.0）から更新するとき</a></nav>
@@ -2435,11 +2437,14 @@ Debug.Log(result);</code></pre>
 <tr><td><code>RegenerateUnder(親)</code></td><td>親の下にあるケーブルを、すべてつなぐ先に合わせて作り直す</td></tr>
 <tr><td><code>Describe(ケーブル)</code>・<code>DescribeUnder(親)</code></td><td>保存済みのケーブルの中身を返す（端子と、逆向きに挿したか、全長、つなぐ先、端のずれ、留め具と巻きつけの数、中間点）。読むだけで、何も変えない </td></tr>
 <tr><td><code>ListPorts(親)</code></td><td>シーンのつなぐ先を一覧にする（階層パス、合う端子、位置と向き、つないであるケーブル）。親を省くとシーンの全部 </td></tr>
+<tr><td><code>ChangeReport(ケーブル, 替え方)</code></td><td>保存済みのケーブルの端子・プリセット・太さ・色を替える（<code>CableChange</code> に替える項目だけを書く）。中間点・留める点・巻きつけは残し、形をなじませ直す。色だけなら形はそのまま。上書きの前に控えを取る（最初の画面の「元に戻す」で戻せる） </td></tr>
+<tr><td><code>RemeshReport(ケーブル)</code>・<code>RemeshUnderReport(親)</code></td><td>点・形・設定はそのままで、メッシュだけを今の版で作り直す（ツールを更新して、端子の形を新しくしたいとき）。控えを取る </td></tr>
 <tr><td><code>RewritePaths(ケーブル, 古いパスの先頭, 新しいパスの先頭, exact)</code></td><td>つなぐ先を別の親へ移したあと、記録したパスを書き換える（形は作り直さない）。4 つ目の <code>exact</code> は省ける。<code>true</code> にすると、パスの全体が同じ端だけを書き換える（つなぐ先 1 つの名前を変えたとき用。<code>Port_In</code> を変えても <code>Port_In2</code> は変わらない）</td></tr>
 </tbody></table></div>
 <ul>
   <li>こうして作ったケーブルも、<a href="#機材を動かしたあとに合わせ直す">8 章の「機材を動かしたあとに合わせ直す」</a> で作り直せます。作り直すときは、経路（つなぐ先・中間点・たるみ・長さ）だけを決め直します。太さ・硬さ・端子・色は、作ったときの値のままです（ツールの更新でプリセットの中身が変わっても、変わりません）。</li>
   <li>ウィンドウで開いて上書き保存すると、以後はウィンドウで保存した設定と中間点から作り直すようになります。</li>
+  <li>端子やプリセットだけを替えるときは、消して作り直さずに <code>ChangeReport</code> を使います。スクリプトで作ったケーブルは、作ったときの記録のプリセットと端子も替わるので、あとで作り直しても替えた端子のままです。読めない値や、つなぐ先が見つからない端があれば、何も変えずに <code>Failed</code> で返ります。 </li>
   <li><code>bundleWithPath</code> で束ねたケーブルは、作り直すたびに、相手の今の留める点に合わせ直します（ウィンドウで束ねたケーブルは、置いたときの形を覚えていて、相手を動かしても付いていきません）。相手のケーブルを消したり、名前や親を変えたりすると、作り直しは失敗で返ります。</li>
 </ul>
 <h4 id="スクリプトで棒に巻きつける">スクリプトで棒に巻きつける <span class="new">1.2.0 で追加</span></h4>
@@ -2475,7 +2480,7 @@ foreach (var r in report.results) {
 <tbody>
 <tr><td><code>report.Ok</code></td><td>やめておらず、失敗も無い</td></tr>
 <tr><td><code>report.results</code></td><td>ケーブル 1 本ごとの結果（渡した順）</td></tr>
-<tr><td><code>result.kind</code></td><td><code>Made</code>（作った）、<code>Rebuilt</code>（作り直した）、<code>Nudged</code>（端だけ寄せた）、<code>Rewritten</code>（パスを書き換えた）、<code>Unchanged</code>、<code>Skipped</code>、<code>Failed</code>、<code>Held</code>（確認が要るので止めた）</td></tr>
+<tr><td><code>result.kind</code></td><td><code>Made</code>（作った）、<code>Rebuilt</code>（作り直した）、<code>Nudged</code>（端だけ寄せた）、<code>Rewritten</code>（パスを書き換えた）、<code>Unchanged</code>、<code>Skipped</code>、<code>Failed</code>、<code>Held</code>（確認が要るので止めた）、<code>Remeshed</code>（形はそのままで、メッシュと色だけ作り直した）</td></tr>
 <tr><td><code>result.cable</code></td><td>作ったケーブル。失敗したときは null</td></tr>
 <tr><td><code>result.line</code>・<code>result.message</code></td><td>1 行の文と、理由や警告（無ければ null）</td></tr>
 </tbody></table></div>

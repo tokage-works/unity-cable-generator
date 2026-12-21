@@ -122,7 +122,47 @@ namespace TokageWorks
             EditorUtility.SetDirty(asset);
             // このケーブルのアセットだけを保存する（SaveAssets は無関係なアセットまで書き出す）
             AssetDatabase.SaveAssetIfDirty(asset);
+            ApplyToObject(working, asset, go);
+            return true;
+        }
 
+        /// <summary>
+        /// 保存したデータ（点・形・設定）は変えずに、今の版のコードでメッシュとマテリアルの並びだけ作り直す。
+        /// 端子の形などがツールの更新で変わったときに使う。GameObject の位置は変えない
+        /// </summary>
+        internal static bool Remesh(CableData asset, GameObject go)
+        {
+            if (asset == null || go == null || !asset.HasShape) return false;
+            Mesh mesh = asset.bakedMesh;
+            CableMeshStats stats;
+            // アセットは、ケーブルの GameObject から見た座標で保存してある。そのままメッシュにする
+            Mesh built = CablePipeline.BuildMesh(asset, mesh, true, out stats);
+            if (mesh == null)
+            {
+                built.name = asset.name;
+                AssetDatabase.AddObjectToAsset(built, asset);
+                asset.bakedMesh = built;
+            }
+            EditorUtility.SetDirty(asset.bakedMesh);
+            EditorUtility.SetDirty(asset);
+            AssetDatabase.SaveAssetIfDirty(asset);
+            // マテリアルは、今オブジェクトに付いているものから決める（LoadToWorking と同じ）
+            CableData materials = ScriptableObject.CreateInstance<CableData>();
+            try
+            {
+                LoadToWorking(asset, go, materials);
+                ApplyToObject(materials, asset, go);
+            }
+            finally
+            {
+                Object.DestroyImmediate(materials);
+            }
+            return true;
+        }
+
+        /// <summary>メッシュとマテリアルの並びを、シーンのオブジェクトに付け直す</summary>
+        private static void ApplyToObject(CableData working, CableData asset, GameObject go)
+        {
             var filter = go.GetComponent<MeshFilter>();
             if (filter != null && filter.sharedMesh != asset.bakedMesh)
             {
@@ -141,7 +181,6 @@ namespace TokageWorks
                 }
             }
             ApplyStaticFlags(go, working.settings);
-            return true;
         }
 
         private static bool SameMaterials(Material[] a, Material[] b)

@@ -29,5 +29,20 @@ namespace TokageWorks.Tests
             Assert.IsFalse(CablePresets.Matches(rca, -1));
             Assert.IsFalse(CablePresets.Matches(null, 0));
         }
+
+        [Test]
+        public void ThinPresets_StillMatch_AfterValidate()
+        {
+            // 細いプリセットは、保存のときの Validate でカールの線の太さが直径に合わせて切り詰められる。それでも「カスタム」にならない
+            foreach (string id in new[] { "mini-plug", "dc-adapter", "dc-adapter-angled", "ac-adapter-wall" })
+            {
+                var s = new CableSettings();
+                CablePresets.Find(id).Apply(s);
+                s.Validate();
+                int index = System.Array.IndexOf(CablePresets.TYPES, CablePresets.Find(id));
+                Assert.AreEqual(index, CablePresets.FindMatchingType(s), id);
+                Assert.IsTrue(CablePresets.Matches(s, index), id);
+            }
+        }
     }
 }

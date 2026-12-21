@@ -62,15 +62,9 @@ namespace TokageWorks
         public static int FindMatchingType(CableSettings settings)
         {
             if (settings == null) return -1;
-            string current = UnityEngine.JsonUtility.ToJson(settings);
             for (int i = 0; i < TYPES.Length; i++)
             {
-                var copy = UnityEngine.JsonUtility.FromJson<CableSettings>(current);
-                TYPES[i].Apply(copy);
-                // 回転は種類が決めない（当てたときに、はじめの値を入れることがあるだけ）ので、比べない
-                copy.startConnectorRoll = settings.startConnectorRoll;
-                copy.endConnectorRoll = settings.endConnectorRoll;
-                if (UnityEngine.JsonUtility.ToJson(copy) == current) return i;
+                if (Matches(settings, i)) return i;
             }
             return -1;
         }
@@ -79,12 +73,18 @@ namespace TokageWorks
         public static bool Matches(CableSettings settings, int index)
         {
             if (settings == null || index < 0 || index >= TYPES.Length) return false;
-            string current = UnityEngine.JsonUtility.ToJson(settings);
-            var copy = UnityEngine.JsonUtility.FromJson<CableSettings>(current);
+            // 比べる前に、両方を Validate でそろえる。細いプリセットは、保存のときに Validate がカールの線の太さを
+            // 直径に合わせて切り詰めるので、そのまま比べると「カスタム」になってしまう
+            var current = settings.Clone();
+            current.Validate();
+            string text = UnityEngine.JsonUtility.ToJson(current);
+            var copy = UnityEngine.JsonUtility.FromJson<CableSettings>(text);
             TYPES[index].Apply(copy);
-            copy.startConnectorRoll = settings.startConnectorRoll;
-            copy.endConnectorRoll = settings.endConnectorRoll;
-            return UnityEngine.JsonUtility.ToJson(copy) == current;
+            copy.Validate();
+            // 回転は種類が決めない（当てたときに、はじめの値を入れることがあるだけ）ので、比べない
+            copy.startConnectorRoll = current.startConnectorRoll;
+            copy.endConnectorRoll = current.endConnectorRoll;
+            return UnityEngine.JsonUtility.ToJson(copy) == text;
         }
 
         /// <summary>種類が決める項目のうち、書かない種類もあるもの（端子とカール）を既定に戻す</summary>

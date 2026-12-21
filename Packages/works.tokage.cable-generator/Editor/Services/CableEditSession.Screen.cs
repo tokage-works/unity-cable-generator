@@ -174,7 +174,8 @@ namespace TokageWorks
             CableAutoRouter.EndOffset offset = CableAutoRouter.MeasureEnd(working, isStart, terminal);
             string amount = offset.distance >= 0.01f ? $"{offset.distance * 100f:0} cm" : $"{offset.distance * 1000f:0.#} mm";
             if (offset.angle > CableAutoRouter.END_ANGLE_TOLERANCE) amount += L.F("、向き {0:0} 度", offset.angle);
-            small = offset.distance <= CableAutoRouter.NUDGE_DISTANCE && offset.angle <= CableAutoRouter.NUDGE_ANGLE;
+            if (offset.roll > CableAutoRouter.END_ANGLE_TOLERANCE) amount += L.F("、端子の回転 {0:0} 度", offset.roll);
+            small = offset.distance <= CableAutoRouter.NUDGE_DISTANCE && offset.angle <= CableAutoRouter.NUDGE_ANGLE && !offset.rollMovesCord;
             return L.F("つなぐ先と {0} 離れています。", amount);
         }
 

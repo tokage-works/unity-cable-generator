@@ -24,6 +24,11 @@ namespace TokageWorks
         /// <summary>端子を、つなぐ先へ 180 度逆に挿してあるか（AC アダプターの本体だけ）</summary>
         public bool startPlugReversed;
         public bool endPlugReversed;
+        /// <summary>ケーブルの色と、端子の帯の色</summary>
+        public CableColor color;
+        public CableConnectorColor connectorColor;
+        /// <summary>今の設定に合うプリセットの英数字の名前（ウィンドウの「プリセット」に出るもの）。合わなければ空（カスタム）</summary>
+        public string preset = "";
         /// <summary>全長 (m)</summary>
         public float length;
         /// <summary>太さ (m)</summary>
@@ -40,7 +45,7 @@ namespace TokageWorks
         public int wraps;
         /// <summary>両端を除いた中間点の位置（ワールド座標）</summary>
         public Vector3[] waypoints = new Vector3[0];
-        /// <summary>スクリプト（Connect / ConnectAll）で作ったケーブルか</summary>
+        /// <summary>スクリプト（Connect / ConnectAll）で作ったケーブルか。作り直しは、作ったときの記録から行う</summary>
         public bool scripted;
         /// <summary>1 行の文</summary>
         public string line;
@@ -94,6 +99,8 @@ namespace TokageWorks
                 endConnector = asset.settings.endConnector,
                 startPlugReversed = asset.settings.PlugReversed(true),
                 endPlugReversed = asset.settings.PlugReversed(false),
+                color = asset.settings.color,
+                connectorColor = asset.settings.connectorColor,
                 length = asset.settings.cableLength,
                 diameter = asset.settings.diameter,
                 scripted = asset.autoRouted,
@@ -108,6 +115,8 @@ namespace TokageWorks
                 if (i > 0 && i < count - 1) middle.Add(cable.transform.TransformPoint(cp.position));
             }
             info.waypoints = middle.ToArray();
+            int type = CablePresets.FindMatchingType(asset.settings);
+            if (type >= 0) info.preset = CablePresets.TYPES[type].id ?? "";
             Vector3? start = CableAutoRouter.EndWorld(asset, cable, true);
             Vector3? end = CableAutoRouter.EndWorld(asset, cable, false);
             if (start.HasValue) info.startWorld = start.Value;

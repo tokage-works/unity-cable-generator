@@ -1,6 +1,6 @@
 ---
 name: procedural-cable-generator
-description: Make cable meshes from C# scripts with the Unity editor extension "Procedural Cable Generator" (TokageWorks). Use it when asked to connect equipment with cables, run a power cable along the floor, or wrap a cable around a mic stand in a VRChat world or any Unity scene; when writing code that uses CableAutoRouter or CableConnection; and when rebuilding cables after equipment has moved.
+description: Make cable meshes from C# scripts with the Unity editor extension "Procedural Cable Generator" (TokageWorks). Use it when asked to connect equipment with cables, run a power cable along the floor, or wrap a cable around a mic stand in a VRChat world or any Unity scene; when writing code that uses CableAutoRouter or CableConnection; when rebuilding cables after equipment has moved; when changing the connectors or preset of existing cables; and when rebuilding meshes after updating the tool.
 ---
 
 # Using Procedural Cable Generator from scripts
@@ -9,9 +9,11 @@ A Unity editor extension that makes meshes of cables resting on floors and desks
 
 One cable is one `CableConnection`: where it starts, where it ends, and which preset. Hand it over and the tool shapes the cable, settles it with gravity, saves the mesh as an asset and puts it in the scene. When the call returns, settling is already done (there is nothing else to call afterwards).
 
-This is the English version of `SKILL.md`. The window and its log lines are in English when "Language / 言語" (bottom of the window's first screen) is English, or is Auto and Unity itself is not in Japanese; the manual is in Japanese.
+This is the English version of `SKILL.md`. The window and its log lines are in English when "Language / 言語" (bottom of the window's first screen) is English, or is Auto and Unity itself is not in Japanese; the manual is `Manual/CableGenerator_Manual.en.md`.
 
 ## Steps
+
+When making new cables, start here. To fix cables that already exist, read "Fixing existing cables"; after updating the tool, read "After updating the tool".
 
 1. Look at the scene. Collect the hierarchy paths of the equipment and of the ports (markers placed at sockets); `CableAutoRouter.ListPorts()` lists them.
 2. Write an array of `CableConnection` and pass it to `CableAutoRouter.ConnectAllReport`.
@@ -314,6 +316,9 @@ Both only read; nothing is changed. Use them to collect ports before wiring, and
 | `fromPath`, `toPath`, `from`, `to` | Recorded ports, and the Transforms found now (null when not found) |
 | `startConnector`, `endConnector` | Connectors at both ends |
 | `startPlugReversed`, `endPlugReversed` | Whether the connector is plugged in turned 180° (AC adapter body only) |
+| `preset` | Id of the preset that the current settings match. Empty when none matches ("Custom" in the window) |
+| `color`, `connectorColor` | Cable color, and connector band color |
+| `scripted` | Whether the cable was made by a script. It is rebuilt from the record written when it was made (false once a person opens and saves it in the window) |
 | `length`, `diameter` | Length and thickness (m) |
 | `fasteners`, `wraps` | Number of fastened points and of wraps around poles |
 | `waypoints` | Waypoints between the ends (world space) |
@@ -321,6 +326,54 @@ Both only read; nothing is changed. Use them to collect ports before wiring, and
 | `startGap`, `endGap`, `EndsMatch` | Distance between each end and its port (m; -1 when not found), and whether both ends sit on their ports |
 
 `CableAutoRouter.Describe(cable)` returns one cable (null when it is not a saved cable).
+
+## Fixing existing cables
+
+Fix cables that already exist with the functions below instead of deleting and making them again. Deleting also loses the shape and fasteners a person arranged in the window.
+
+1. List them with `CableAutoRouter.DescribeUnder(parent)` (read only). It also shows `preset`, `scripted`, `color` and `connectorColor` (table above).
+2. Before changing a connector, check the real equipment's sockets and the project's notes, such as its README. A cable whose connector does not fit its socket may be an adapter cable on purpose. The table in "Ports without a connector mark" is a guide for new cables, not a reason to change the connectors of existing ones. If unsure, ask a person.
+3. Pick a function from the table below.
+
+| To do | Call |
+|---|---|
+| Change connectors, preset, thickness or color | `CableAutoRouter.ChangeReport(cable, new CableChange { ... })`. Only the fields written are changed. Waypoints, fastening points and wraps are kept and the shape is settled again (hand-adjusted shape and pins are cleared). A color-only change keeps the shape |
+| Equipment moved, or a port was turned | `CableAutoRouter.RegenerateUnderReport(parent, confirm function)` (see "Afterwards") |
+| A port's name or parent changed | `CableAutoRouter.RewritePathsReport(cable, old path prefix, new path prefix)` |
+| Change where the cable passes | Delete that cable and make it again with new waypoints |
+
+The fields of `CableChange` are `preset`, `startConnector` / `endConnector`, `startCustomConnector` / `endCustomConnector`, `connectorColor`, `color`, `diameter` and `startPlugReversed` / `endPlugReversed`, written the same way as in `CableConnection`. The preset is applied first, then the other fields override it (the same as choosing a preset again in the window). If a value cannot be read, or the port of an end is not found, nothing is changed and `Failed` is returned. For a cable made by a script, the record written when it was made is changed too, so later rebuilds keep the new connectors. A backup is taken before overwriting, so a person can undo it with "Revert" on the window's first screen.
+
+```csharp
+    [MenuItem("Tools/Fix Cables")]
+    public static void FixExistingCables()
+    {
+        GameObject parent = GameObject.Find("Booth/Cables");
+        if (parent == null) return;
+        // List existing cables (read only)
+        foreach (CableInfo c in CableAutoRouter.DescribeUnder(parent.transform))
+        {
+            Debug.Log(c.line + " preset=" + c.preset + " scripted=" + c.scripted + " color=" + c.color);
+        }
+        // Change the connectors of one cable (after checking the real equipment)
+        GameObject laptop = GameObject.Find("Booth/Cables/Pwr_Laptop");
+        if (laptop != null)
+        {
+            CableAutoRouter.Result r = CableAutoRouter.ChangeReport(laptop,
+                new CableChange { preset = "ac-adapter-wall", endConnector = "UsbC" });
+            if (r.Failed) Debug.LogError(r.line);
+            else Debug.Log(r.line);
+        }
+    }
+```
+
+Do not call `internal` functions through reflection. If you need something not listed here, tell a person.
+
+Settling again can take about 10 to 20 seconds per cable, and Unity is blocked meanwhile (`ChangeReport`, and `RegenerateUnderReport` when it rebuilds the shape). When calling from MCP or similar, split the cables into small batches or allow a long time for the result.
+
+## After updating the tool
+
+Saved cables keep their shape and look after the tool is updated. Nothing needs to be done. Only to get the connector shapes of the new version, call `CableAutoRouter.RemeshUnderReport(parent)`. Points, shape and settings stay as they are; only the mesh is rebuilt with the current version (the result is `Remeshed`).
 
 ## Reading the result
 
@@ -331,7 +384,7 @@ Both only read; nothing is changed. Use them to collect ports before wiring, and
 | `report.text` | The lines of all cables (`result.line`) joined with line breaks, for showing to a person |
 | `report.Count(kind)` | Number of results of that kind (for example `report.Count(CableAutoRouter.ResultKind.Rebuilt)`) |
 | `report.results[i]` | Result per cable, in the order given |
-| `result.kind` | `Made`, `Rebuilt`, `Nudged` (only the ends moved), `Rewritten`, `Unchanged`, `Skipped`, `Failed`, `Held` (stopped because it needs confirmation) |
+| `result.kind` | `Made`, `Rebuilt`, `Nudged` (only the ends moved), `Rewritten`, `Unchanged`, `Skipped`, `Failed`, `Held` (stopped because it needs confirmation), `Remeshed` (only the mesh and color were rebuilt; the shape is kept) |
 | `result.cable` | GameObject of the cable. null on failure |
 | `result.line`, `result.message` | One-line text, and the reason or notice |
 | `result.startMoved`, `result.endMoved` | On a rebuild, how far each end was from its port (m). 0 otherwise |
@@ -351,10 +404,10 @@ Both only read; nothing is changed. Use them to collect ports before wiring, and
 
 ## Afterwards
 
-- After moving equipment, `CableAutoRouter.RegenerateUnderReport(parent, text => { Debug.Log(text); return true; })` rebuilds the cables under the parent to fit their ports. Thickness, connectors and color stay as made; only the route and length are decided again. Cables that did not move come back as `Unchanged`. Waypoints (`waypoints`) and wrap axes stay at the world positions written when the cable was made; they do not follow the equipment. To change where a cable passes, delete that cable and make it again with new waypoints.
-- The second argument is a confirm function. When an end of some cable moves 1 cm or more, it is called once with a text saying which cables move and how far (all cables in one text, joined with line breaks); return true to rebuild. With null there is no way to confirm, so nothing is changed and `report.cancelled` is true (`results` is empty). When a person asked for the rebuild, log the text and return true.
+- After moving equipment, `CableAutoRouter.RegenerateUnderReport(parent, text => { Debug.Log(text); return true; })` rebuilds the cables under the parent to fit their ports. Thickness, connectors and color stay as made; only the route and length are decided again. Cables that did not move come back as `Unchanged`. Waypoints (`waypoints`) and wrap axes stay at the world positions written when the cable was made; they do not follow the equipment. To change where a cable passes, delete that cable and make it again with new waypoints. To change only the connectors or preset, use `ChangeReport` instead of deleting it ("Fixing existing cables").
+- The second argument is a confirm function. When an end of some cable moves 1 cm or more, or a connector turns (a port was turned about its +Z axis), it is called once with a text saying which cables move and how far (all cables in one text, joined with line breaks); return true to rebuild. With null there is no way to confirm, so nothing is changed and `report.cancelled` is true (`results` is empty). When a person asked for the rebuild, log the text and return true.
 - Making a cable again with the same `name` makes a second cable, and its asset gets a number like `Name 1.asset` (the earlier asset is not overwritten). To redo, delete the earlier object and asset first.
 - Only a `MeshFilter` and a `MeshRenderer` stay in the scene. Port paths and waypoints are kept in the saved asset (`CableData`). `CableAutoRouter.Describe(cable)` tells what is in it (example above). For more detail, use `CableAssetBaker.TryFindAsset(cable, out CableData data)` and read `data.controlPoints` (fastening points have `fastener` other than `CableFastenerType.None`; wrap points have `wrap` true; `position` is relative to the cable's GameObject, so use `cable.transform.TransformPoint` for world space), `data.settings.cableLength` (length) and `data.settings.startConnector` / `endConnector` (connectors).
 - Where there are two sockets each, like left and right RCA, make two cables (`av-rca` is one cable with three connectors). Set the connector band color with `connectorColor` (`Red` for right, `White` for left).
 - From then on, a cable that a person opened and saved in the window is rebuilt from the shape saved in the window.
-- Details are in appendix D of `Manual/CableGenerator_Manual.md` in the package (Japanese).
+- Details are in appendix D of `Manual/CableGenerator_Manual.en.md` in the package.

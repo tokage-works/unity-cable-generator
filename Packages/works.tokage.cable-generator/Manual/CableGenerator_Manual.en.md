@@ -1213,6 +1213,7 @@ How a cable is re-fitted depends, for each cable, on how far its port moved.
 | --- | --- |
 | Did not move (less than 1 mm, and less than 1 degree of rotation) | Nothing |
 | Within 5 cm, and a change of direction within 10 degrees | Only the part near the end is pulled to the new position. Shape adjustments you made by grabbing points and pinned points are kept |
+| Same position and direction, only turned about +Z (the blue arrow) | Only the connector is turned to match the port's up (+Y). The shape stays. For an AC adapter body, the place where the cord comes out moves, so the shape is rebuilt. The dialog before overwriting lists such cables, such as "End connector turns by 180 degrees" <!-- new:1.2.0 --> |
 | More than that | The shape is rebuilt from the saved settings and waypoints, settled, and saved over. Shape adjustments made by grabbing points and pinned points are not kept (the dialog says so) |
 
 - For a cable with automatic length, the length is decided again when it is rebuilt. A cable whose total length you entered by hand keeps that length.
@@ -1530,6 +1531,7 @@ Look up the fix by symptom. In the HTML version, you can also type words shown o
 | "An end is away from its port." appears and you cannot save | In that end's panel, choose "Move port to cable" or "Move cable to port" ([Chapter 8](#when-an-end-and-its-port-are-apart)) |
 | "Port not found" appears | The port's name or parent has changed. Assign it to "Port" again and overwrite the save. If you no longer use it, press "Delete" to the right of the notice |
 | "The port had moved, so the shape was re-fitted." appears and the cable is not saved | The port moved just before saving. Check the shape and save again |
+| You want to turn a connector upside down by turning its port | Turn the port about +Z (the blue arrow), then press "Re-fit misaligned cables" on the first screen. The cable's row says the connector rotation is off by 180 degrees. Other cables plugged into the same port turn too <!-- new:1.2.0 --> |
 | You want to undo an overwrite or a re-fit | Undo does not revert it. Press "Revert" on the first screen. Only the last save can be reverted ([Chapter 5](#revert-the-last-save)) |
 
 ---
@@ -1810,10 +1812,13 @@ Other functions:
 | `RegenerateUnder(parent)` | Rebuilds all cables under the parent to fit their ports |
 | `Describe(cable)`, `DescribeUnder(parent)` | Returns what a saved cable contains (connectors and whether they are plugged in reversed, length, ports, end gap, number of fasteners and wraps, waypoints). It only reads and changes nothing <!-- new:1.2.0 --> |
 | `ListPorts(parent)` | Lists the ports in the scene (hierarchy path, matching connectors, position and direction, connected cables). Leave out the parent to list the whole scene <!-- new:1.2.0 --> |
+| `ChangeReport(cable, change)` | Changes the connectors, preset, thickness or color of a saved cable (write only the fields to change in a `CableChange`). Waypoints, fastening points and wraps are kept and the shape is settled again. A color-only change keeps the shape. A backup is taken before overwriting ("Revert" on the first screen undoes it) <!-- new:1.2.0 --> |
+| `RemeshReport(cable)`, `RemeshUnderReport(parent)` | Rebuilds only the mesh with the current version, keeping points, shape and settings (to get new connector shapes after updating the tool). Takes a backup <!-- new:1.2.0 --> |
 | `RewritePaths(cable, oldPrefix, newPrefix, exact)` | After you move ports under another parent, rewrites the recorded paths (the shape is not rebuilt). The fourth argument `exact` is optional. With `true`, only ends whose whole path matches are rewritten (for renaming a single port: changing `Port_In` does not change `Port_In2`) |
 
 - Cables made this way can also be rebuilt with [Re-fit after moving equipment in Chapter 8](#re-fit-after-moving-equipment). Rebuilding decides only the route again (ports, waypoints, slack, length). Thickness, stiffness, connectors and color stay as they were when the cable was made (they do not change even if a tool update changes the preset's contents).
 - If you open such a cable in the window and save over it, it is rebuilt from the settings and waypoints saved in the window from then on.
+- To change only the connectors or preset, use `ChangeReport` instead of deleting and making the cable again. For a cable made by a script, the preset and connectors in the record written when it was made change too, so later rebuilds keep the new connectors. If a value cannot be read, or the port of an end is not found, nothing changes and `Failed` is returned. <!-- new:1.2.0 -->
 - A cable bundled with `bundleWithPath` re-fits to the other cable's current fastening points each time it is rebuilt (a cable bundled in the window keeps the shape it had when placed, and does not follow when the other cable moves). If you delete the other cable, or change its name or parent, rebuilding returns a failure.
 
 #### Wrap around a pole from a script <!-- new:1.2.0 -->
@@ -1857,7 +1862,7 @@ foreach (var r in report.results) {
 |---|---|
 | `report.Ok` | Not cancelled, and no failures |
 | `report.results` | The result for each cable (in the order you passed them) |
-| `result.kind` | `Made`, `Rebuilt`, `Nudged` (only the ends were moved), `Rewritten` (paths were rewritten), `Unchanged`, `Skipped`, `Failed`, `Held` (stopped because confirmation is needed) |
+| `result.kind` | `Made`, `Rebuilt`, `Nudged` (only the ends were moved), `Rewritten` (paths were rewritten), `Unchanged`, `Skipped`, `Failed`, `Held` (stopped because confirmation is needed), `Remeshed` (only the mesh and color were rebuilt; the shape is kept) |
 | `result.cable` | The cable that was made. null when it failed |
 | `result.line`, `result.message` | A one-line text, and the reason or warning (null if there is none) |
 

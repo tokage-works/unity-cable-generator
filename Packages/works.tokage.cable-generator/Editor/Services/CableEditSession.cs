@@ -173,7 +173,7 @@ namespace TokageWorks
                 return;
             }
             CableAutoRouter.EndOffset offset = CableAutoRouter.MeasureEnd(working, isStart, terminal);
-            if (working.HasShape && offset.distance <= CableAutoRouter.NUDGE_DISTANCE && offset.angle <= CableAutoRouter.NUDGE_ANGLE)
+            if (working.HasShape && offset.distance <= CableAutoRouter.NUDGE_DISTANCE && offset.angle <= CableAutoRouter.NUDGE_ANGLE && !offset.rollMovesCord)
             {
                 CableAutoRouter.NudgeEnd(working, isStart, terminal);
                 serializedWorking.Update();

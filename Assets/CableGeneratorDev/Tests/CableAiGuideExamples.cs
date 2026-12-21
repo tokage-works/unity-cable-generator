@@ -148,5 +148,25 @@ internal static class CableAiGuideExamples
             else Debug.LogWarning(c.line); // 端がつなぐ先からずれている（機材を動かしたあとなど）
         }
     }
+
+    public static void FixExistingCables()
+    {
+        GameObject parent = GameObject.Find("Booth/Cables");
+        if (parent == null) return;
+        // 今あるケーブルを一覧にする（読むだけ）
+        foreach (CableInfo c in CableAutoRouter.DescribeUnder(parent.transform))
+        {
+            Debug.Log(c.line + " preset=" + c.preset + " scripted=" + c.scripted + " color=" + c.color);
+        }
+        // 1 本の端子を替える（機材の実物の端子を確かめてから）
+        GameObject laptop = GameObject.Find("Booth/Cables/Pwr_Laptop");
+        if (laptop != null)
+        {
+            CableAutoRouter.Result r = CableAutoRouter.ChangeReport(laptop,
+                new CableChange { preset = "ac-adapter-wall", endConnector = "UsbC" });
+            if (r.Failed) Debug.LogError(r.line);
+            else Debug.Log(r.line);
+        }
+    }
 }
 #endif

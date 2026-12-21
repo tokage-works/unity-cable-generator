@@ -1848,6 +1848,7 @@ Scene
 <tbody>
 <tr><td>Did not move (less than 1 mm, and less than 1 degree of rotation)</td><td>Nothing</td></tr>
 <tr><td>Within 5 cm, and a change of direction within 10 degrees</td><td>Only the part near the end is pulled to the new position. Shape adjustments you made by grabbing points and pinned points are kept</td></tr>
+<tr><td>Same position and direction, only turned about +Z (the blue arrow)</td><td>Only the connector is turned to match the port's up (+Y). The shape stays. For an AC adapter body, the place where the cord comes out moves, so the shape is rebuilt. The dialog before overwriting lists such cables, such as "End connector turns by 180 degrees" </td></tr>
 <tr><td>More than that</td><td>The shape is rebuilt from the saved settings and waypoints, settled, and saved over. Shape adjustments made by grabbing points and pinned points are not kept (the dialog says so)</td></tr>
 </tbody></table></div>
 <ul>
@@ -2170,6 +2171,7 @@ Scene
 <tr><td>"An end is away from its port." appears and you cannot save</td><td>In that end's panel, choose "Move port to cable" or "Move cable to port" (<a href="#when-an-end-and-its-port-are-apart">Chapter 8</a>)</td></tr>
 <tr><td>"Port not found" appears</td><td>The port's name or parent has changed. Assign it to "Port" again and overwrite the save. If you no longer use it, press "Delete" to the right of the notice</td></tr>
 <tr><td>"The port had moved, so the shape was re-fitted." appears and the cable is not saved</td><td>The port moved just before saving. Check the shape and save again</td></tr>
+<tr><td>You want to turn a connector upside down by turning its port</td><td>Turn the port about +Z (the blue arrow), then press "Re-fit misaligned cables" on the first screen. The cable's row says the connector rotation is off by 180 degrees. Other cables plugged into the same port turn too </td></tr>
 <tr><td>You want to undo an overwrite or a re-fit</td><td>Undo does not revert it. Press "Revert" on the first screen. Only the last save can be reverted (<a href="#revert-the-last-save">Chapter 5</a>)</td></tr>
 </tbody></table></div>
 <nav class="ch-nav" aria-label="Previous and next chapters"><a class="prev" href="#9-making-your-own"><span>Previous chapter</span>9. Making your own</a><a class="next" href="#updating-from-the-previous-version-100"><span>Next chapter</span>Updating from the previous version 1.0.0</a></nav>
@@ -2435,11 +2437,14 @@ Debug.Log(result);</code></pre>
 <tr><td><code>RegenerateUnder(parent)</code></td><td>Rebuilds all cables under the parent to fit their ports</td></tr>
 <tr><td><code>Describe(cable)</code>, <code>DescribeUnder(parent)</code></td><td>Returns what a saved cable contains (connectors and whether they are plugged in reversed, length, ports, end gap, number of fasteners and wraps, waypoints). It only reads and changes nothing </td></tr>
 <tr><td><code>ListPorts(parent)</code></td><td>Lists the ports in the scene (hierarchy path, matching connectors, position and direction, connected cables). Leave out the parent to list the whole scene </td></tr>
+<tr><td><code>ChangeReport(cable, change)</code></td><td>Changes the connectors, preset, thickness or color of a saved cable (write only the fields to change in a <code>CableChange</code>). Waypoints, fastening points and wraps are kept and the shape is settled again. A color-only change keeps the shape. A backup is taken before overwriting ("Revert" on the first screen undoes it) </td></tr>
+<tr><td><code>RemeshReport(cable)</code>, <code>RemeshUnderReport(parent)</code></td><td>Rebuilds only the mesh with the current version, keeping points, shape and settings (to get new connector shapes after updating the tool). Takes a backup </td></tr>
 <tr><td><code>RewritePaths(cable, oldPrefix, newPrefix, exact)</code></td><td>After you move ports under another parent, rewrites the recorded paths (the shape is not rebuilt). The fourth argument <code>exact</code> is optional. With <code>true</code>, only ends whose whole path matches are rewritten (for renaming a single port: changing <code>Port_In</code> does not change <code>Port_In2</code>)</td></tr>
 </tbody></table></div>
 <ul>
   <li>Cables made this way can also be rebuilt with <a href="#re-fit-after-moving-equipment">Re-fit after moving equipment in Chapter 8</a>. Rebuilding decides only the route again (ports, waypoints, slack, length). Thickness, stiffness, connectors and color stay as they were when the cable was made (they do not change even if a tool update changes the preset's contents).</li>
   <li>If you open such a cable in the window and save over it, it is rebuilt from the settings and waypoints saved in the window from then on.</li>
+  <li>To change only the connectors or preset, use <code>ChangeReport</code> instead of deleting and making the cable again. For a cable made by a script, the preset and connectors in the record written when it was made change too, so later rebuilds keep the new connectors. If a value cannot be read, or the port of an end is not found, nothing changes and <code>Failed</code> is returned. </li>
   <li>A cable bundled with <code>bundleWithPath</code> re-fits to the other cable's current fastening points each time it is rebuilt (a cable bundled in the window keeps the shape it had when placed, and does not follow when the other cable moves). If you delete the other cable, or change its name or parent, rebuilding returns a failure.</li>
 </ul>
 <h4 id="wrap-around-a-pole-from-a-script">Wrap around a pole from a script <span class="new">New in 1.2.0</span></h4>
@@ -2475,7 +2480,7 @@ foreach (var r in report.results) {
 <tbody>
 <tr><td><code>report.Ok</code></td><td>Not cancelled, and no failures</td></tr>
 <tr><td><code>report.results</code></td><td>The result for each cable (in the order you passed them)</td></tr>
-<tr><td><code>result.kind</code></td><td><code>Made</code>, <code>Rebuilt</code>, <code>Nudged</code> (only the ends were moved), <code>Rewritten</code> (paths were rewritten), <code>Unchanged</code>, <code>Skipped</code>, <code>Failed</code>, <code>Held</code> (stopped because confirmation is needed)</td></tr>
+<tr><td><code>result.kind</code></td><td><code>Made</code>, <code>Rebuilt</code>, <code>Nudged</code> (only the ends were moved), <code>Rewritten</code> (paths were rewritten), <code>Unchanged</code>, <code>Skipped</code>, <code>Failed</code>, <code>Held</code> (stopped because confirmation is needed), <code>Remeshed</code> (only the mesh and color were rebuilt; the shape is kept)</td></tr>
 <tr><td><code>result.cable</code></td><td>The cable that was made. null when it failed</td></tr>
 <tr><td><code>result.line</code>, <code>result.message</code></td><td>A one-line text, and the reason or warning (null if there is none)</td></tr>
 </tbody></table></div>
