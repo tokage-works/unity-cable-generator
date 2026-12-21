@@ -340,12 +340,22 @@ namespace TokageWorks
                 if (kind == RegenerateKind.Skip || kind == RegenerateKind.Fail) return L.F("{0}：{1}", Label, note);
                 if (kind == RegenerateKind.Unchanged) return L.F("{0}：つなぐ先は動いていません", Label);
                 var parts = new List<string>();
-                DescribeEnd(parts, L.T("始点"), start);
-                DescribeEnd(parts, L.T("終点"), end);
+                DescribeEnd(parts, EndName(L.T("始点"), from), start);
+                DescribeEnd(parts, EndName(L.T("終点"), to), end);
+                // AC アダプターの本体が回ると、形を残せない。端だけ合わせる場合と違う理由を書く
+                bool cordMoves = start.rollMovesCord || end.rollMovesCord;
                 string effect = kind == RegenerateKind.Nudge
-                    ? L.T("形は残して、端だけ寄せます")
+                    ? L.T("形は残して、端だけ合わせます")
+                    : cordMoves
+                    ? (handEdited ? L.T("コードの出る向きが変わるので、形を作り直します。手で直した形と固定は消えます") : L.T("コードの出る向きが変わるので、形を作り直します"))
                     : (handEdited ? L.T("形を作り直します。手で直した形と固定は消えます") : L.T("形を作り直します"));
                 return L.F("{0}：{1}（{2}）", Label, string.Join(L.T("、"), parts), effect);
+            }
+
+            // 「始点」「終点」だけでは、どちらの機材の側か分からないので、つなぐ先の名前を添える
+            private static string EndName(string end, Transform port)
+            {
+                return port != null ? L.F("{0}（{1}）", end, port.name) : end;
             }
 
             private static void DescribeEnd(List<string> parts, string name, EndOffset offset)

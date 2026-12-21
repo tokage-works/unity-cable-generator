@@ -73,7 +73,7 @@ namespace TokageWorks
         private string statusPassed;
         // なじませ終わった形か（設定を変えて形が作り直されたとき、なじませ直すよう知らせるため）
         internal bool shapeSettled;
-        private const string SHAPE_RESET_NOTICE = "設定が変わったので、なじませる前の形に戻しました。もう一度「重力でなじませる」を押してください";
+        private const string SHAPE_RESET_NOTICE = "設定が変わったので、形を引き直しました（なじませる前の形です）。「重力でなじませる」を押すと、自然な形に落ち着きます";
         private bool hidEditingObject;
 
         private void SetStatus(string text, bool resetNotice = false)

@@ -463,7 +463,7 @@ namespace TokageWorks
             }
 
             var sb = new StringBuilder();
-            if (anyChange) CableBackup.Begin(L.F("作り直し {0} 本", plans.Count));
+            if (anyChange) CableBackup.Begin(L.T("ケーブルの合わせ直し"));
             try
             {
                 for (int i = 0; i < plans.Count; i++)
@@ -486,9 +486,9 @@ namespace TokageWorks
         private static bool ConfirmByDialog(string changes)
         {
             if (Application.isBatchMode) return false;
-            // 題は、押したボタン（離れているケーブルを合わせ直す）と同じ言葉にする
-            bool cancel = EditorUtility.DisplayDialog(L.T("離れているケーブルを合わせ直す"),
-                L.F("保存済みのケーブルを、次のように上書きします。\n\n{0}", changes),
+            // 題は、押したボタン（ずれているケーブルを合わせ直す）と同じ言葉にする
+            bool cancel = EditorUtility.DisplayDialog(L.T("ずれているケーブルを合わせ直す"),
+                L.F("保存済みのケーブルを、次のように上書きします。\n\n{0}\n\nあとで、最初の画面の「元に戻す」で戻せます。", changes),
                 L.T("やめる"), L.T("上書きする"));
             return !cancel;
         }

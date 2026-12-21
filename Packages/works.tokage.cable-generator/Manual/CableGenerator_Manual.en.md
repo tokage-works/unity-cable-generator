@@ -669,7 +669,7 @@ Press "Settle with gravity" in the "Finish" panel. Physics (gravity and collisio
 
 - While settling, the button becomes "Stop". Press it to stop with the shape at that moment.
 - When it stops, the result shows below the button (for example "Settled. Nothing passes through a desk or equipment").
-- Right after you place both ends, a notice like "The initial shape (1.50 m) is longer than the cable length (1.44 m)." may show. Settling fits the cable to the length, so you can go on.
+- Right after you place both ends, a notice like "The shape before settling (1.50 m) is longer than the cable length (1.44 m)." may show. Settling fits the cable to the length, so you can go on.
 - While settling, the number of steps done shows below the button, like "Settling... (120 / 900)". When it ends at the step limit, it shows "Finished (reached the step limit; the shape can be used as is)". When you stop it yourself, it shows "Stopped". In every case, you can save as is.
 
 If the cable passes through a desk or equipment and a red mark shows, see [When a cable passes through something](#when-a-cable-passes-through-something) just below.
@@ -1197,9 +1197,9 @@ Cables do not follow automatically when you move equipment. How to fix them depe
 | The end was placed by clicking the equipment surface (not connected) | "Re-fit misaligned cables" does not appear. Open the cable with "Edit" in the list, press "Re-place" for that end, and click the equipment's new position |
 | Points fastened to a desk or equipment, waypoints, wraps around a pole | They stay where they were placed. Open the cable with "Edit" and place them again |
 
-1. Go to the first screen of the window (if you are in the middle of making a cable, save it, or go back with "Cancel" or "Close" at the top right). For a cable whose end is away from its port, its row in the list shows a message in orange, such as "End is 4 cm away".
-2. Press "Re-fit misaligned cables (N)". Every misaligned cable in the scene is rebuilt. This button appears only when there are misaligned cables.
-3. If any cable end would move 1 cm or more, a list appears, such as "FloodL: End moves 136 cm". Check it and press "Overwrite" (with "Cancel", nothing changes).
+1. Go to the first screen of the window (if you are in the middle of making a cable, save it, or go back with "Cancel" or "Close" at the top right). For a cable whose end does not match its port, its row in the list shows a message in orange, such as "End is 4 cm away" or "Connector rotation is off by 180 deg".
+2. Press "Re-fit misaligned cables (N)". Every misaligned cable in the scene is re-fitted. This button appears only when there are misaligned cables.
+3. If any cable end would move 1 cm or more, a list appears, such as "FloodL: End (Port_FloodL) moves 136 cm". Check it and press "Overwrite" (with "Cancel", nothing changes).
 4. If a rebuilt shape passes through a desk or equipment, this is shown at the bottom of the window. That cable's row in the list shows "Passing through". Open it with "Edit to fix", add a waypoint outside the red mark ([Chapter 4](#when-a-cable-passes-through-something)), settle it, and save over it.
 
 Only the two ends are re-fitted. Waypoints, fastening points and wraps around a pole stay where they were placed. If you moved a whole desk, open the cable with "Edit" and place them again.
@@ -1496,8 +1496,8 @@ Look up the fix by symptom. In the HTML version, you can also type words shown o
 | Symptom | Fix |
 |---|---|
 | "The cable is too short." appears and no shape is made | The length is shorter than the path that connects the pinned points in order. Turn ON "Auto length" (Detailed), or make the length longer |
-| "The initial shape (...) is longer than the cable length (...)" appears | Press "Settle with gravity" as is, and the shape fits the length |
-| "The initial shape (...) is shorter than the cable length (...)" appears | First press "Settle with gravity". If it still falls short, reduce the slack, or widen "Spread range" in Detailed |
+| "The shape before settling (...) is longer than the cable length (...)" appears | Press "Settle with gravity" as is, and the shape fits the length |
+| "The shape before settling (...) is shorter than the cable length (...)" appears | First press "Settle with gravity". If it still falls short, reduce the slack, or widen "Spread range" in Detailed |
 | The direction from "Set direction" is not used | The cable is not long enough. Turn ON "Auto length", or make the length longer by the amount shown |
 | A thick cable bulges out between points | Lower the stiffness, or set the route with waypoints ([Chapter 6](#thickness-and-stiffness)) |
 | There is no "Slack (%)" field, and "Length (m)" is shown instead | "Auto length" is OFF (for example, a cable made with an older version). Change the length directly, or turn it ON in Detailed |
@@ -1526,7 +1526,7 @@ Look up the fix by symptom. In the HTML version, you can also type words shown o
 |---|---|
 | After moving equipment, the cable was left behind | For a cable connected to ports, press "Re-fit misaligned cables" on the first screen ([Chapter 8](#re-fit-after-moving-equipment)). For a cable not connected to ports, open it with "Edit", press "Re-place" for that end, and click the equipment's new position |
 | A cable does not appear in the list | Only cables saved with this tool are listed. Press "Refresh" |
-| "Re-fit misaligned cables" does not appear | No cable is away from its port. Cables not connected to ports are not included (see the row above) |
+| "Re-fit misaligned cables" does not appear | No cable is misaligned with its port. Cables not connected to ports are not included (see the row above) |
 | When re-fitting, an end you did not move shows "... moves ..." | Only the port has moved. Stop, open the cable with "Edit", and press "Move port to cable" ([Chapter 8](#when-an-end-and-its-port-are-apart)) |
 | "An end is away from its port." appears and you cannot save | In that end's panel, choose "Move port to cable" or "Move cable to port" ([Chapter 8](#when-an-end-and-its-port-are-apart)) |
 | "Port not found" appears | The port's name or parent has changed. Assign it to "Port" again and overwrite the save. If you no longer use it, press "Delete" to the right of the notice |

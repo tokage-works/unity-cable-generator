@@ -856,7 +856,7 @@ namespace TokageWorks
             }
             // 見本の機材のつなぐ先に、合う端子を書く（違う端子をつないだときの知らせを試す）。シーンは保存しないので、開き直すと戻る。
             // つないだケーブルを先に作る課題（3・10・18）では、ケーブルが名前で覚えているので変えない
-            if (number != 3 && number != 10 && number != 13 && number != 18)
+            if (number != 3 && number != 10 && number != 13 && number != 18 && number != 28 && number != 30)
             {
                 foreach (GameObject root in EditorSceneManager.GetActiveScene().GetRootGameObjects())
                 {
@@ -878,7 +878,7 @@ namespace TokageWorks
                 foreach (string folder in CableAiGuide.InstalledFolders()) CableAiGuide.Uninstall(folder);
             }
             // AC アダプターの課題（21・25）：ミキサーの電源の口を、DC プラグの口にする（シーンは保存しないので、開き直すと戻る）
-            if (number == 21 || number == 25 || number == 27)
+            if (number == 21 || number == 25 || number == 27 || number == 29 || number == 31)
             {
                 foreach (Transform port in CablePort.FindInScene())
                 {
@@ -900,6 +900,28 @@ namespace TokageWorks
                     // AC アダプターの本体を電源タップに挿したケーブルを用意して、ウィンドウで開く（「逆向きに挿す」を確かめる）
                     BuildAdapterCable();
                     view.LookAtDirect(new Vector3(0.40f, 0.10f, 0.90f), Quaternion.Euler(35f, 200f, 0f), 0.45f);
+                    break;
+                case 31:
+                    // 27 と同じケーブルを、ウィンドウで開かずに用意する（「逆向きに挿す」を、一覧から見つけられるか）
+                    BuildAdapterCable();
+                    view.LookAtDirect(new Vector3(0.40f, 0.10f, 0.90f), Quaternion.Euler(35f, 200f, 0f), 0.45f);
+                    break;
+                case 28:
+                    // 保存したあとで、ミキサーの電源の口だけを +Z の軸で 180 度回す（位置と向きはそのまま、端子の上下だけが合わなくなる）
+                    BuildCables();
+                    TurnPort(DemoSceneBuilder.PORT_MIXER_POWER, 180f);
+                    view.LookAtDirect(new Vector3(-0.26f, 0.78f, 0.13f), Quaternion.Euler(20f, 200f, 0f), 0.35f);
+                    break;
+                case 29:
+                    // 保存したあとで、電源タップの口だけを +Z の軸で 90 度回す（AC アダプターの本体の向きが合わなくなる）
+                    BuildAdapterCable();
+                    TurnPort(DemoSceneBuilder.PORT_STRIP, 90f);
+                    view.LookAtDirect(new Vector3(0.40f, 0.10f, 0.90f), Quaternion.Euler(35f, 200f, 0f), 0.45f);
+                    break;
+                case 30:
+                    // ミニプラグのケーブルを保存しておく（細いプリセットの名前が、編集で開いたときに出るか）
+                    BuildMiniPlugCable();
+                    view.LookAtDirect(new Vector3(0.00f, 0.68f, 0.15f), Quaternion.Euler(24f, 198f, 0f), 0.80f);
                     break;
                 case 8:
                     // 床の電源タップと、机の上のミキサーの背面が両方見える所から
@@ -1088,6 +1110,42 @@ namespace TokageWorks
             Selection.activeObject = null;
         }
 
+        /// <summary>つなぐ先を、挿す向き（+Z）を軸に回す（課題 28・29）</summary>
+        private static void TurnPort(string name, float degrees)
+        {
+            foreach (Transform port in CablePort.FindInScene())
+            {
+                if (port.name != name && !port.name.StartsWith(name + " [")) continue;
+                port.Rotate(0f, 0f, degrees, Space.Self);
+                Physics.SyncTransforms();
+                return;
+            }
+            throw new Exception("つなぐ先がありません: " + name);
+        }
+
+        /// <summary>プレーヤーからミキサーへ、ミニプラグのケーブルを保存しておく（課題 30）</summary>
+        private static void BuildMiniPlugCable()
+        {
+            // 見本の口は RCA の名前なので、ミニプラグの口の名前にする（シーンは保存しないので、開き直すと戻る）
+            GameObject.Find(DemoSceneBuilder.PORT_PLAYER_OUT).name = "Port_Player_Headphone_Out";
+            GameObject.Find(DemoSceneBuilder.PORT_MIXER_IN).name = "Port_Mixer_Aux_In";
+            var list = new[]
+            {
+                new CableConnection
+                {
+                    name = "Cable",
+                    fromPath = DemoSceneBuilder.PLAYER + "/Port_Player_Headphone_Out",
+                    toPath = DemoSceneBuilder.MIXER + "/Port_Mixer_Aux_In",
+                    preset = "mini-plug",
+                    slack = 0.35f,
+                    seed = 4,
+                },
+            };
+            CableAutoRouter.Report made = CableAutoRouter.ConnectAllReport(list, CableAssetBaker.DEFAULT_FOLDER, null, true);
+            if (made.AnyFailed) throw new Exception("ケーブルを用意できません: " + made.text);
+            Selection.activeObject = null;
+        }
+
         /// <summary>メッシュを入れた端子の定義を 1 つ作っておく（課題 14）</summary>
         private static void BuildSampleConnector()
         {
@@ -1211,6 +1269,7 @@ namespace TokageWorks
                     " length=" + data.settings.cableLength.ToString("F2") +
                     " autoLength=" + data.autoLength + " slack=" + data.lengthSlack.ToString("F2") +
                     " penetrations=" + CountPenetrations(data, m) + " lowestY=" + LowestY(data, m).ToString("F3") +
+                    " reversed=" + cs.startPlugReversed + "/" + cs.endPlugReversed + " plan=" + CableAutoRouter.Plan(filter.gameObject).kind +
                     " connectors=" + data.settings.startConnector + "/" + data.settings.endConnector +
                     " triple=" + cs.tripleCord + " follows=" + CountFollows(data) + " fasteners=" + DescribeFasteners(data, m) + " tape=" + cs.fastenTapeColor +
                     " from=" + data.fromPath + " to=" + data.toPath);

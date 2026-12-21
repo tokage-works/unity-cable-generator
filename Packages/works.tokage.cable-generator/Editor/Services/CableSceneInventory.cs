@@ -58,6 +58,29 @@ namespace TokageWorks
         }
 
         /// <summary>
+        /// 合わせ直したあとに出す文（何本を合わせたか、形が残ったか）。何も変えていなければ null。
+        /// 端子が回っただけだと見た目では気づきにくいので、終わったことを文で知らせる
+        /// </summary>
+        internal static string DescribeAligned(CableAutoRouter.Report report)
+        {
+            string name = null;
+            int count = 0, rebuilt = 0;
+            foreach (CableAutoRouter.Result result in report.results)
+            {
+                if (!result.Changed) continue;
+                count++;
+                if (result.kind == CableAutoRouter.ResultKind.Rebuilt) rebuilt++;
+                if (result.cable != null) name = result.cable.name;
+            }
+            if (count == 0) return null;
+            string done = count == 1 && name != null
+                ? L.F("「{0}」の端をつなぐ先に合わせて、上書き保存しました。", name)
+                : L.F("{0} 本の端をつなぐ先に合わせて、上書き保存しました。", count);
+            if (rebuilt == 0) return done + L.T("途中の形はそのままです。");
+            return done + (rebuilt == count ? L.T("途中の形は作り直しました。") : L.F("{0} 本は、途中の形も作り直しました。", rebuilt));
+        }
+
+        /// <summary>
         /// 保存したケーブルが机や機材を突き抜けていないかを調べ、突き抜けていれば知らせる文を返す（無ければ null）。
         /// 合わせ直したあとに使う（作り直した形は、なじませていないので、突き抜けることがある）
         /// </summary>

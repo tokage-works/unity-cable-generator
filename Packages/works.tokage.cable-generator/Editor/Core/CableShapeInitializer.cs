@@ -374,14 +374,14 @@ namespace TokageWorks
             if (actual > settings.cableLength * 1.05f)
             {
                 // 長すぎるぶんは、なじませると粒子の間隔が詰まって全長に合う
-                result.warning = L.F("初期形状 ({0:0.00} m) は全長 ({1:0.00} m) より長めです。「重力でなじませる」を押すと全長に合います。", actual, settings.cableLength);
+                result.warning = L.F("なじませる前の形 ({0:0.00} m) は全長 ({1:0.00} m) より長めです。「重力でなじませる」を押すと全長に合います。", actual, settings.cableLength);
                 result.warningIsNote = true;
                 result.warningBeforeSettle = true;
             }
             else if (actual < settings.cableLength * 0.95f)
             {
                 result.warningBeforeSettle = true;
-                result.warning = L.F("初期形状 ({0:0.00} m) が全長 ({1:0.00} m) より短めです。「重力でなじませる」を押すと伸びます。足りないままなら「たるみ」を減らすか、詳細の「3 置き方」で「広がる範囲」を広げてください。", actual, settings.cableLength);
+                result.warning = L.F("なじませる前の形 ({0:0.00} m) が全長 ({1:0.00} m) より短めです。「重力でなじませる」を押すと伸びます。足りないままなら「たるみ」を減らすか、詳細の「3 置き方」で「広がる範囲」を広げてください。", actual, settings.cableLength);
             }
             else if (settings.cableLength < result.requiredLength * 1.02f && !CableFasten.Any(controlPoints))
             {

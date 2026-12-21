@@ -48,7 +48,7 @@ Other buttons you will use often:
 |---|---|
 | きれいめ / 無造作 / 輪にして置く | Lay style: Neat / Casual / Coil |
 | 別の形にする | Try another shape |
-| 離れているケーブルを合わせ直す | Re-fit cables whose equipment has been moved ("Re-fit misaligned cables") |
+| ずれているケーブルを合わせ直す | Re-fit cables whose equipment has been moved ("Re-fit misaligned cables") |
 | 床や壁に這わせる / テープで留める・クリップで留める | Run straight along a floor or wall: click where the run starts, turns and ends. The cable is fastened there with tape or clips (and, by default, every 50 cm in between; change it with "Spacing") and sags only slightly between them |
 | 棒に巻きつける / 棒を 2 か所クリックして追加 | Wrap around a pole: click the pole twice (where the wrap starts and ends) |
 | 区間 1, 区間 2, … | Rows of fastening points (Section 1, Section 2, …) in the Simple view: one row per straight run on one surface, with the name of the object it is fastened to, its count, a length field and × (remove that run) |

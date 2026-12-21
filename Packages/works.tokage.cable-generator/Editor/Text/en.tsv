@@ -12,11 +12,14 @@ list が null です。		list is null.
 {0}：つなぐ先は動いていません		{0}: the ports have not moved
 始点		Start
 終点		End
-形は残して、端だけ寄せます		Keeps the shape and only moves the ends
+形は残して、端だけ合わせます		Keeps the shape and only fits the ends
 形を作り直します。手で直した形と固定は消えます		Rebuilds the shape. Hand-edited shapes and pins will be lost
 形を作り直します		Rebuilds the shape
+コードの出る向きが変わるので、形を作り直します		Rebuilds the shape because the cord exits in a different direction
+コードの出る向きが変わるので、形を作り直します。手で直した形と固定は消えます		Rebuilds the shape because the cord exits in a different direction. Hand-edited shapes and pins will be lost
 {0}：{1}（{2}）		{0}: {1} ({2})
 、		, 
+{0}（{1}）		{0} ({1})
 {0}が {1:0} cm 動きます		{0} moves {1:0} cm
 {0}が {1:0.#} mm 動きます		{0} moves {1:0.#} mm
 {0}の向きが {1:0} 度変わります		{0} direction changes by {1:0} degrees
@@ -70,8 +73,8 @@ length {0:0.00} m は向き指定に足りないので {1:0.00} m に引き上�
 # --- Core/CableShapeInitializer.cs
 始点と終点を指定してください。		Specify the start and end. 
 ケーブルが短すぎます。固定点を結ぶには {0:0.00} m 以上が必要です（今は {1:0.00} m）。		The cable is too short. Connecting the pinned points needs at least {0:0.00} m (now {1:0.00} m). 
-初期形状 ({0:0.00} m) は全長 ({1:0.00} m) より長めです。「重力でなじませる」を押すと全長に合います。		The initial shape ({0:0.00} m) is longer than the cable length ({1:0.00} m). Press "Settle with gravity" to fit it to the length. 
-初期形状 ({0:0.00} m) が全長 ({1:0.00} m) より短めです。「重力でなじませる」を押すと伸びます。足りないままなら「たるみ」を減らすか、詳細の「3 置き方」で「広がる範囲」を広げてください。		The initial shape ({0:0.00} m) is shorter than the cable length ({1:0.00} m). Press "Settle with gravity" to stretch it out. If it still falls short, reduce "Slack", or widen "Spread range" under "3 Lay style" in Detailed. 
+なじませる前の形 ({0:0.00} m) は全長 ({1:0.00} m) より長めです。「重力でなじませる」を押すと全長に合います。		The shape before settling ({0:0.00} m) is longer than the cable length ({1:0.00} m). Press "Settle with gravity" to fit it to the length. 
+なじませる前の形 ({0:0.00} m) が全長 ({1:0.00} m) より短めです。「重力でなじませる」を押すと伸びます。足りないままなら「たるみ」を減らすか、詳細の「3 置き方」で「広がる範囲」を広げてください。		The shape before settling ({0:0.00} m) is shorter than the cable length ({1:0.00} m). Press "Settle with gravity" to stretch it out. If it still falls short, reduce "Slack", or widen "Spread range" under "3 Lay style" in Detailed. 
 余長がほとんどありません。ケーブルはほぼ張った状態になります。		There is almost no excess length. The cable will be nearly taut. 
 余長が足りないので、端点の向き指定を使っていません（端子は根元のケーブルの向きに付きます）。全長をあと {0:0.00} m 以上長くしてください。		There is not enough excess length, so the end point directions are not used (connectors follow the direction of the cable at their base). Make the length at least {0:0.00} m longer. 
 # --- Data/CableConnectorDefinition.cs
@@ -340,7 +343,7 @@ AI に渡す文をコピーしました。AI との会話に貼り、続けて�
 はじめの形をこの点へ寄せるだけです。なじませると、点から離れます。		Only brings the initial shape toward this point. After settling, the cable moves away from it. 
 保存先はこのプロジェクトの Assets フォルダの中から選んでください。		Choose a save location inside this project's Assets folder. 
 # --- Services/CableEditSession.cs
-設定が変わったので、なじませる前の形に戻しました。もう一度「重力でなじませる」を押してください		Settings changed, so the shape was reset to how it was before settling. Press "Settle with gravity" again
+設定が変わったので、形を引き直しました（なじませる前の形です）。「重力でなじませる」を押すと、自然な形に落ち着きます		Settings changed, so the shape was redrawn (not settled yet). Press "Settle with gravity" to let it rest naturally
 。机や機材を突き抜けている所はありません		. Nothing passes through a desk or equipment
 。突き抜けている所があります（下のお知らせ）		. Some parts pass through (see the notice below)
 端がつなぐ先と離れています。「2 両端と経路」で、どちらを寄せるか選んでから保存してください。		An end is away from its port. In "2 Ends and route", choose which one to move, then save. 
@@ -449,10 +452,10 @@ Collider が Trigger です		The Collider is a Trigger
  | 終点が見つかりません		 | End not found
 {0}: つなぐ先を記録したケーブルがありません。		{0}: no cables with recorded ports. 
 やめました。何も変えていません。\n{0}		Cancelled. Nothing was changed.\n{0}
-作り直し {0} 本		Rebuild {0} cables
+ケーブルの合わせ直し		Re-fit cables
 ケーブルを作り直しています		Rebuilding cables
-離れているケーブルを合わせ直す		Re-fit misaligned cables
-保存済みのケーブルを、次のように上書きします。\n\n{0}		Saved cables will be overwritten as follows.\n\n{0}
+ずれているケーブルを合わせ直す		Re-fit misaligned cables
+保存済みのケーブルを、次のように上書きします。\n\n{0}\n\nあとで、最初の画面の「元に戻す」で戻せます。		Saved cables will be overwritten as follows.\n\n{0}\n\nYou can undo this later with "Revert" on the first screen.
 ケーブルの点検: {0}		Cable check: {0}
 つなぐ先を記録したケーブル {0} 本のうち、つなぐ先とずれているのは {1} 本です。		Of the {0} cables with recorded ports, {1} are misaligned with their ports. 
 # --- Services/CableSceneEdits.cs
@@ -464,6 +467,11 @@ Collider が Trigger です		The Collider is a Trigger
 端が {0:0.#} mm 離れている		End is {0:0.#} mm away
 向きが {0:0} 度ずれている		Direction is off by {0:0} deg
 端子の回転が {0:0} 度ずれている		Connector rotation is off by {0:0} deg
+「{0}」の端をつなぐ先に合わせて、上書き保存しました。		Fitted the ends of "{0}" to the ports and overwrote it. 
+{0} 本の端をつなぐ先に合わせて、上書き保存しました。		Fitted the ends of {0} cables to the ports and overwrote them. 
+途中の形はそのままです。		The shape in between is unchanged.
+途中の形は作り直しました。		The shape in between was rebuilt.
+{0} 本は、途中の形も作り直しました。		For {0} of them, the shape in between was also rebuilt.
 「{0}」が「{1}」		"{0}" is "{1}"
 合わせ直しました。ただし、{0}を突き抜けています。一覧の「編集して直す」で開くと赤い印が出るので、その外側に中間点を足して、「重力でなじませる」を押してください。		Re-fitted. However, it passes through {0}. Open it with "Edit to fix" in the list to see red marks, add waypoints outside them, then press "Settle with gravity". 
 # --- Services/CableSceneQueries.cs
@@ -865,7 +873,7 @@ Scene でこのケーブルを選ぶ		Select this cable in the Scene view
 合わせ直した形が、机や機材を突き抜けている。右のボタンで開いて直す		The re-fitted shape passes through a desk or equipment. Open it with the button on the right and fix it
 編集して直す		Edit to fix
 編集		Edit
-離れているケーブルを合わせ直す（{0} 本）		Re-fit misaligned cables ({0})
+ずれているケーブルを合わせ直す（{0} 本）		Re-fit misaligned cables ({0})
 つなぐ先（機材）を動かしたあとに使う。ケーブルの端をつなぐ先へ合わせて、上書き保存する		Use after moving a port (equipment). Fits the cable ends to their ports and overwrites the saved cables
 直前の保存：{0}		Last save: {0}
 元に戻す		Revert

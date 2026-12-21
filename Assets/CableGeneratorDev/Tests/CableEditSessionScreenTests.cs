@@ -339,7 +339,7 @@ namespace TokageWorks
             session.shapeSettled = true;
             session.Generate(false);
             Assert.IsTrue(session.NeedsResimulate, "なじませた形が作り直されたら、なじませ直しを待つ");
-            StringAssert.Contains("もう一度「重力でなじませる」", session.NextStepHint());
+            StringAssert.Contains("「重力でなじませる」を押すと、自然な形に落ち着きます", session.NextStepHint());
             session.StartNew();
             Assert.IsFalse(session.NeedsResimulate, "新しく作り始めたら消える");
         }

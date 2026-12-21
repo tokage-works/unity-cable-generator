@@ -12,6 +12,32 @@ namespace TokageWorks
     /// </summary>
     public class CableExistingCableTests
     {
+        [Test]
+        public void DescribeAligned_TellsWhichCable_AndWhetherTheShapeIsKept()
+        {
+            var cable = new GameObject("Cable_Power");
+            try
+            {
+                var report = new CableAutoRouter.Report();
+                Assert.IsNull(CableSceneInventory.DescribeAligned(report), "何も変えていなければ、何も出さない");
+                report.results.Add(new CableAutoRouter.Result { cable = cable, kind = CableAutoRouter.ResultKind.Unchanged });
+                Assert.IsNull(CableSceneInventory.DescribeAligned(report), "変更なしだけなら、何も出さない");
+
+                report.results.Add(new CableAutoRouter.Result { cable = cable, kind = CableAutoRouter.ResultKind.Nudged });
+                Assert.AreEqual("「Cable_Power」の端をつなぐ先に合わせて、上書き保存しました。途中の形はそのままです。", CableSceneInventory.DescribeAligned(report));
+
+                report.results.Add(new CableAutoRouter.Result { cable = cable, kind = CableAutoRouter.ResultKind.Rebuilt });
+                Assert.AreEqual("2 本の端をつなぐ先に合わせて、上書き保存しました。1 本は、途中の形も作り直しました。", CableSceneInventory.DescribeAligned(report));
+
+                report.results.RemoveAt(1);
+                Assert.AreEqual("「Cable_Power」の端をつなぐ先に合わせて、上書き保存しました。途中の形は作り直しました。", CableSceneInventory.DescribeAligned(report));
+            }
+            finally
+            {
+                Object.DestroyImmediate(cable);
+            }
+        }
+
         private const string TEMP_FOLDER = "Assets/__CableExistingTestTemp";
         private const string BACKUP_FOLDER = "Temp/__CableExistingBackupTest";
 
@@ -288,7 +314,7 @@ namespace TokageWorks
             Assert.AreEqual(180f, plan.end.roll, 0.5f);
             Assert.IsFalse(plan.end.Matches);
             Assert.IsTrue(plan.NeedsConfirm, "端子が回るので、先に確かめる");
-            StringAssert.Contains(L.F("{0}の端子が {1:0} 度回ります", L.T("終点"), 180f), plan.Describe());
+            StringAssert.Contains(L.F("{0}の端子が {1:0} 度回ります", L.F("{0}（{1}）", L.T("終点"), to.name), 180f), plan.Describe());
             Assert.AreEqual(CableAutoRouter.ResultKind.Held, CableAutoRouter.RegenerateReport(go, false).kind);
             CableSceneInventory.Row row = CableSceneInventory.Scan().Find(r => r.cable == go);
             Assert.AreEqual(L.F("端子の回転が {0:0} 度ずれている", 180f), row.note, "最初の画面の一覧にも出る");
@@ -312,6 +338,7 @@ namespace TokageWorks
             from.rotation = from.rotation * Quaternion.AngleAxis(180f, Vector3.forward);
             CableAutoRouter.RegeneratePlan plan = CableAutoRouter.Plan(adapter);
             Assert.AreEqual(CableAutoRouter.RegenerateKind.Rebuild, plan.kind, "コードの出る所が動くので、形を作り直す: " + plan.Describe());
+            StringAssert.Contains(L.T("コードの出る向きが変わるので、形を作り直します"), plan.Describe(), "形が残らない理由を、確認の文に書く");
             Assert.AreEqual(0f, plan.end.roll, 0.5f, "終点は回していない");
 
             Object.DestroyImmediate(root);

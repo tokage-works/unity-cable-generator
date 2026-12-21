@@ -337,7 +337,7 @@ namespace TokageWorks
 
             if (toAlign.Count > 0)
             {
-                if (GUILayout.Button(new GUIContent(L.F("離れているケーブルを合わせ直す（{0} 本）", toAlign.Count),
+                if (GUILayout.Button(new GUIContent(L.F("ずれているケーブルを合わせ直す（{0} 本）", toAlign.Count),
                         L.T("つなぐ先（機材）を動かしたあとに使う。ケーブルの端をつなぐ先へ合わせて、上書き保存する")), GUILayout.Height(26f)))
                 {
                     CableAutoRouter.Report report = CableAutoRouter.RegenerateAllReport(toAlign);
@@ -346,7 +346,8 @@ namespace TokageWorks
                     bool failed = !report.Ok;
                     // 作り直した形が机や機材を突き抜けていても、一覧からは見えない。ここで調べて知らせる
                     string penetration = failed ? null : CableSceneInventory.DescribePenetrations(toAlign);
-                    session.ShowMessage(failed ? log.TrimEnd() : penetration, MessageType.Warning);
+                    if (failed || penetration != null) session.ShowMessage(failed ? log.TrimEnd() : penetration, MessageType.Warning);
+                    else session.ShowMessage(CableSceneInventory.DescribeAligned(report), MessageType.Info);
                     MarkHomeDirty();
                     GUIUtility.ExitGUI();
                 }

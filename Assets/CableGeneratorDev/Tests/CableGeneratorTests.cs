@@ -3383,7 +3383,7 @@ namespace TokageWorks
                 Assert.AreEqual(CableAutoRouter.RegenerateKind.Rebuild, plan.kind);
                 Assert.IsTrue(plan.NeedsConfirm);
                 Assert.That(plan.end.distance, Is.EqualTo(1.3f).Within(1e-3f));
-                Assert.That(plan.Describe(), Does.Contain("終点が 130 cm 動きます"), plan.Describe());
+                Assert.That(plan.Describe(), Does.Contain("終点（" + to.name + "）が 130 cm 動きます"), plan.Describe());
 
                 // 確認なしでは上書きしない（1 本ずつの入口も、まとめての入口も）
                 string message;
