@@ -230,11 +230,11 @@ ON にすると、ケーブルをらせんに巻いた形（カールコード�
 # --- Services/CableAiGuide.cs
 Codex・Antigravity・Cursor		Codex, Antigravity, Cursor
 このプロジェクトには、ケーブルのメッシュを作る Unity のエディター拡張「Procedural Cable Generator」が入っています。スクリプトから使う方法は {0} に書いてあります。先に全部読んでから、作業してください。		This project has "Procedural Cable Generator", a Unity editor extension that makes cable meshes. How to use it from scripts is written in {0}. Read all of it before you start.
-このファイルは、Cable Generator のウィンドウの「AI 用ガイド」が作りました。同じ所から外せます。		This file was made by "AI guide" in the Cable Generator window. It can be removed from the same place.
+このファイルは、Cable Generator の「AI 連携」（Tools > TokageWorks > Install AI Integration）が作りました。同じ所からアンインストールできます。		This file was made by "AI Integration" in Cable Generator (Tools > TokageWorks > Install AI Integration). It can be uninstalled from the same place.
 ここには場所だけを書いてあります。使い方の本文は次のファイルです。作業の前に、全部読んでください。		This file only says where the guide is. The guide itself is the file below. Read all of it before you start.
 見つからないときは、Unity のパッケージ works.tokage.cable-generator のフォルダ（Packages か Library/PackageCache の中）の AI/SKILL.md を探してください。		If it is not there, look for AI/SKILL.en.md in the folder of the Unity package works.tokage.cable-generator (under Packages or Library/PackageCache).
-AI 用ガイドを入れられませんでした: {0}		Could not install the AI guide: {0}
-AI 用ガイドを外せませんでした: {0}		Could not remove the AI guide: {0}
+AI 連携をインストールできませんでした: {0}		Could not install AI Integration: {0}
+AI 連携をアンインストールできませんでした: {0}		Could not uninstall AI Integration: {0}
 # --- Services/CableBackup.cs
 上書き		Overwrite
 {0}（{1}、{2} 本）		{0} ({1}, {2} cables)
@@ -266,11 +266,21 @@ AI 用ガイドを外せませんでした: {0}		Could not remove the AI guide: 
 いまの端子は {0} です。		The current connector is {0}. 
 端子の付いた端をつなぐなら、下の「始点と終点を入れ替える」を押します。		To connect the end that has a connector, press "Swap start and end" below. 
 右のボタンで、この端の端子が {0} になります。		The button on the right changes this end's connector to {0}. 
-AI 用ガイドを入れました：{0}\nAI との新しい会話で「このプロジェクトのケーブルを配線して」のように頼むと、AI がこのファイルからガイドを読んで作業します。		Installed the AI guide: {0}\nIn a new conversation with your AI, ask something like "Wire the cables in this project" and it will read the guide through this file.
-AI 用ガイドを外しました：{0} を消しました。		Removed the AI guide: deleted {0}.
-入れていない（入れる先を選ぶ）		Not installed (choose where)
-{0} に入れてある		Installed for {0}
-{0} か所に入れてある		Installed in {0} places
+そのほかの場所		Other folder
+インストール済み		Installed
+未インストール		Not installed
+アンインストール		Uninstall
+インストール		Install
+インストールしました：{0}\nAI との新しい会話で「このプロジェクトのケーブルを配線して」のように頼むと、AI がこのファイルから使い方を読んで作業します。		Installed: {0}\nIn a new conversation with your AI, ask something like "Wire the cables in this project". The AI finds the instructions for this tool through this file.
+アンインストールしました：{0} を消しました。		Uninstalled: deleted {0}.
+{0} は、このツールが作ったファイルではないので、そのままにしました。		{0} was not made by this tool, so it was left as it is.
+プロジェクトのフォルダの中を選んでください（ほかのプロジェクトや PC 全体にはインストールしません）。		Choose a folder inside this project (nothing is installed in other projects or for the whole PC).
+パッケージの中に、AI 向けの使い方（AI/SKILL.md）が見つかりません。		The instructions for AI (AI/SKILL.md) were not found in the package.
+できませんでした。理由は Console に出ています。		That did not work. The reason is in the Console.
+{0} にインストール済み		Installed for {0}
+{0} か所にインストール済み		Installed in {0} places
+変更・アンインストール…		Change or uninstall…
+インストール…		Install…
 床に置いた端では、本体は刃を上にして寝ます。コンセントや電源タップのつなぐ先に挿すと、本体が立ち、コードは本体の下から出ます。		At an end placed on the floor, the body lies with its prongs up. When plugged into an outlet or power strip port, the body stands up and the cord comes out from under it. 
 床に寝かせた端では、プラグの頭の向きを回します。壁や機材の差し込み口に挿した端では、上・下・左・右で選べます。		At an end lying on the floor, this rotates the direction of the plug head. At an end plugged into a wall or equipment socket, you can choose up, down, left or right. 
 上の面		Top surface
@@ -449,21 +459,23 @@ parent が null です。		parent is null.
 # --- Text/L.cs
 【		[
 】		]
-# --- UI/CableAiGuideMenu.cs
-このプロジェクトに入れる先		Install in this project for
-{0}（入れてある・クリックで外す）		{0} (installed, click to remove)
-そのほかの場所…		Other folder…
-AI に渡す文をコピー（ガイドの場所を伝える 1 文）		Copy prompt for AI (one sentence that points to the guide)
-AI 用ガイドを入れる		Install AI guide
-このプロジェクトに、次のファイルを作ります。\n\n{0}\n\n中身は、AI 向けのガイドの場所を書いた短いファイルです（本文はパッケージの中にあり、更新しても古くなりません）。\n外すときは、同じ一覧でもう一度クリックします。		This file will be created in this project:\n\n{0}\n\nIt is a short file that says where the guide for AI agents is (the guide itself stays in the package, so it never goes out of date).\nTo remove it, click the same item again.
-入れる		Install
-AI がスキルを読むフォルダを選ぶ（プロジェクトの中）		Choose the folder your AI reads skills from (inside the project)
+# --- UI/CableAiIntegrationWindow.cs
+AI 連携のインストール		Install AI Integration
+Claude Code などの AI に頼むだけで、ケーブルを配線できるようにします。AI は自分で用意したものを使います（このツールに AI は入っていません）。		Lets you wire cables just by asking an AI such as Claude Code. You use your own AI (this tool does not include one).
+インストールすると、このプロジェクトの中に、AI 向けの使い方の場所を書いた小さなファイルが 1 つできます。シーンやアセットは変わりません。アンインストールすると、そのファイルを消します。		Installing creates one small file in this project that tells the AI where the instructions for this tool are. Your scenes and assets are not changed. Uninstalling deletes that file.
+1  使っている AI を選ぶ		1  Choose the AI you use
+2  AI に頼む		2  Ask your AI
+インストールしたら、AI との新しい会話で「このプロジェクトのケーブルを配線して」のように頼みます。		After installing, start a new conversation with your AI and ask something like "Wire the cables in this project".
+フォルダを読み込まない AI（ブラウザのチャットなど）には、下のボタンでコピーした文を貼って頼みます。		For an AI that does not read project folders (such as a chat in a browser), paste the text copied with the button below, then make your request.
+AI に渡す文をコピー		Copy text for AI
+閉じる		Close
+ファイル：{0}		File: {0}
+できるファイル：{0}		Creates: {0}
+そのほかの AI		Other AI
+フォルダを選んでインストール…		Choose folder and install…
+AI が読み込むフォルダを、プロジェクトの中から選びます。		Choose a folder inside the project that your AI reads.
+AI が読み込むフォルダを選ぶ（プロジェクトの中）		Choose the folder your AI reads (inside the project)
 AI に渡す文をコピーしました。AI との会話に貼り、続けて頼みたい配線を書きます：{0}		Copied the prompt for AI. Paste it into your conversation with the AI, then add the wiring you want: {0}
-AI 用ガイド		AI guide
-{0} は、このツールが作ったファイルではないので、そのままにしました。		{0} was not made by this tool, so it was left as it is.
-プロジェクトのフォルダの中を選んでください（ほかのプロジェクトや PC 全体には入れません）。		Choose a folder inside this project (the guide is not installed in other projects or for the whole PC).
-パッケージの中に AI 向けのガイド（AI/SKILL.md）が見つかりません。		The guide for AI agents (AI/SKILL.md) was not found in the package.
-できませんでした。理由は Console に出ています。		That did not work. The reason is in the Console.
 # --- UI/CableConnectorDefinitionEditor.cs
 名前		Name
 メッシュ		Mesh
@@ -572,7 +584,6 @@ Project ウィンドウで、このアセットを示す		Show this asset in the
 {0}を先へ動かす		Move {0} ahead
 {0}を、留めた道筋をそのまま延ばした先（30 cm）へ動かす		Move the {0} 30 cm ahead, straight along the extension of the fastened path
 保存せずに、最初の画面へ戻る		Return to the first screen without saving
-閉じる		Close
 最初の画面へ戻る（変えたものはありません）		Return to the first screen (nothing was changed)
 1　プリセット		1  Preset
 プリセット		Preset
@@ -815,7 +826,8 @@ OFF にすると「形を作り直す」を押すまで形を作り直さない	
 {0}のプレハブが見つかりません（{1}）		Prefab for {0} not found ({1})
 言語 / Language		Language / 言語
 ウィンドウとログの言語。「自動」は、Unity の言語が日本語なら日本語、ほかは英語。マニュアルは日本語		Language of the window and log lines. "Auto" is Japanese when Unity is in Japanese, English otherwise. The manual is in Japanese
-AI のエージェント（Claude Code など）にスクリプトで配線を頼むとき用。AI が読む場所に、ガイドの場所を書いた短いファイルを入れる。入れるのはこのプロジェクトの中だけ		For asking an AI agent (Claude Code and others) to wire the scene by script. Puts a short file that says where the guide is into the folder the AI reads. Only inside this project
+AI 連携		AI Integration
+Claude Code などの AI に頼むだけで、ケーブルを配線できるようにする。ボタンを押すと、説明とインストール先を選ぶダイアログが開く		Lets you wire cables just by asking an AI such as Claude Code. The button opens a dialog that explains it and lets you choose where to install
 カスタマイズ		Customize
 自分の機材につなぐ先（差し込み口）を作る、自分のメッシュを端子として登録する。別のウィンドウで行う		Create ports (sockets) on your own equipment, or register your own mesh as a connector. This is done in a separate window
 つなぐ先・登録した端子を作る		Create ports and custom connectors

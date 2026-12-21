@@ -17,7 +17,6 @@ namespace TokageWorks
         {
             // メニューの項目の名前で「/」がサブメニューになるのを避けるための、全角の斜線
             "UI/CableCustomizeWindow.cs|／",
-            "UI/CableAiGuideMenu.cs|／",
             // 差し込み口の名前を比べる前に取り除く、全角の空白
             "Services/CablePort.cs|　",
             // 言語の欄に出す、言語の名前。その言語の人が読めるよう、どの言語でも同じ文字で出す

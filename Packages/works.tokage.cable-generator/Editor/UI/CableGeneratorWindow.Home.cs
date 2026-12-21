@@ -204,35 +204,37 @@ namespace TokageWorks
             }
         }
 
-        /// <summary>AI のエージェントに配線を頼む人のための行。ガイドを入れる先を、一覧から選ぶ（メインメニューの AI Guide と同じ操作）</summary>
+        /// <summary>AI に配線を頼む人のための行。いまの状態を出し、ボタンで「AI 連携」のダイアログを開く（メインメニューの Install AI Integration と同じ）</summary>
         private void DrawAiGuide()
         {
             using (new EditorGUILayout.HorizontalScope())
             {
-                EditorGUILayout.PrefixLabel(new GUIContent(L.T("AI 用ガイド"), L.T("AI のエージェント（Claude Code など）にスクリプトで配線を頼むとき用。AI が読む場所に、ガイドの場所を書いた短いファイルを入れる。入れるのはこのプロジェクトの中だけ")));
-                // メインメニューから入れた・外したときにも合うよう、1 秒ごとに見直す（ファイルを 2 つ読むだけ）
+                EditorGUILayout.PrefixLabel(new GUIContent(L.T("AI 連携"), L.T("Claude Code などの AI に頼むだけで、ケーブルを配線できるようにする。ボタンを押すと、説明とインストール先を選ぶダイアログが開く")));
+                // ダイアログやメインメニューからインストールしたときにも合うよう、1 秒ごとに見直す（ファイルを数個読むだけ）
                 if (aiGuideSummary == null || Event.current.type == EventType.Layout
                     && (aiGuideStamp != L.Version || EditorApplication.timeSinceStartup - aiGuideChecked > 1.0)) RefreshAiGuideSummary();
-                Rect button = GUILayoutUtility.GetRect(new GUIContent(aiGuideSummary), EditorStyles.popup);
-                if (EditorGUI.DropdownButton(button, new GUIContent(aiGuideSummary), FocusType.Keyboard, EditorStyles.popup))
-                    CableAiGuideMenu.DropDown(button, note =>
-                    {
-                        // 入れた・外した結果と、次にすることを画面にも出す（ログだけでは気づかない）
-                        if (note != null) session.ShowMessage(note, MessageType.Info);
-                        RefreshAiGuideSummary();
-                        Repaint();
-                    });
+                // ボタンは文の幅ぴったりにし、残りを状態の文に回す（「Claude Code にインストール済み」が切れないよう）
+                var buttonContent = new GUIContent(aiGuideButton);
+                EditorGUILayout.LabelField(aiGuideSummary, GUILayout.MinWidth(60f));
+                if (GUILayout.Button(buttonContent, EditorStyles.miniButton, GUILayout.Width(EditorStyles.miniButton.CalcSize(buttonContent).x + 8f)))
+                {
+                    CableAiIntegrationWindow.Open();
+                    GUIUtility.ExitGUI();
+                }
                 CableGuiProbe.Mark("ai-guide");
             }
         }
 
         private string aiGuideSummary;
+        private string aiGuideButton;
         private int aiGuideStamp = -1;
         private double aiGuideChecked;
 
         private void RefreshAiGuideSummary()
         {
-            aiGuideSummary = CableEditSession.AiGuideSummary(CableAiGuide.InstalledFolders());
+            List<string> installed = CableAiGuide.InstalledFolders();
+            aiGuideSummary = CableEditSession.AiIntegrationSummary(installed);
+            aiGuideButton = CableEditSession.AiIntegrationOpenButton(installed);
             aiGuideStamp = L.Version;
             aiGuideChecked = EditorApplication.timeSinceStartup;
         }

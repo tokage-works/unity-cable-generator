@@ -210,34 +210,90 @@ namespace TokageWorks
             return directionUsed || !CableConnectorBuilder.LExitFollowsPort(working.settings.ResolvedConnector(isStart));
         }
 
-        /// <summary>
-        /// 「AI 用ガイド」を入れた・外したあとに出す知らせ。入れたあとは、次に何をすればよいかまで書く。
-        /// 知らせる結果でなければ（できなかったとき）null
-        /// </summary>
-        internal static string AiGuideNote(CableAiGuide.Result result, string file)
+        /// <summary>「AI 連携」のダイアログの、入れる先 1 つぶんの行</summary>
+        internal sealed class AiIntegrationRow
         {
+            /// <summary>AI の名前（「そのほかの場所」で入れた所は、その場所）</summary>
+            public string name;
+            /// <summary>入れる先のフォルダ（プロジェクトのフォルダからの場所）</summary>
+            public string folder;
+            /// <summary>できるファイル（プロジェクトのフォルダからの場所）</summary>
+            public string file;
+            public bool installed;
+            /// <summary>「インストール済み」「未インストール」</summary>
+            public string status;
+            /// <summary>押すとすること：「インストール」「アンインストール」</summary>
+            public string button;
+        }
+
+        /// <summary>ダイアログに並べる行。決まった AI（Claude Code など）と、「そのほかの場所」でインストールした所</summary>
+        internal static List<AiIntegrationRow> AiIntegrationRows()
+        {
+            var rows = new List<AiIntegrationRow>();
+            foreach (CableAiGuide.Target target in CableAiGuide.TARGETS) rows.Add(AiIntegrationRowFor(L.T(target.label), target.folder));
+            foreach (string other in CableAiGuide.Others()) rows.Add(AiIntegrationRowFor(L.T("そのほかの場所"), other));
+            return rows;
+        }
+
+        private static AiIntegrationRow AiIntegrationRowFor(string name, string folder)
+        {
+            bool installed = CableAiGuide.IsInstalled(folder);
+            return new AiIntegrationRow
+            {
+                name = name,
+                folder = folder,
+                file = CableAiGuide.FileIn(folder),
+                installed = installed,
+                status = installed ? L.T("インストール済み") : L.T("未インストール"),
+                button = installed ? L.T("アンインストール") : L.T("インストール"),
+            };
+        }
+
+        /// <summary>
+        /// 「AI 連携」をインストール・アンインストールしたあとに、ダイアログに出す知らせ。
+        /// インストールしたあとは、次に何をすればよいかまで書く。type は、うまくいったら Info、できなかったら Warning か Error
+        /// </summary>
+        internal static string AiIntegrationNote(CableAiGuide.Result result, string file, out MessageType type)
+        {
+            type = MessageType.Info;
             switch (result)
             {
                 case CableAiGuide.Result.Installed:
-                    return L.F("AI 用ガイドを入れました：{0}\nAI との新しい会話で「このプロジェクトのケーブルを配線して」のように頼むと、AI がこのファイルからガイドを読んで作業します。", file);
+                    return L.F("インストールしました：{0}\nAI との新しい会話で「このプロジェクトのケーブルを配線して」のように頼むと、AI がこのファイルから使い方を読んで作業します。", file);
                 case CableAiGuide.Result.Removed:
-                    return L.F("AI 用ガイドを外しました：{0} を消しました。", file);
+                    return L.F("アンインストールしました：{0} を消しました。", file);
+                case CableAiGuide.Result.NotOurs:
+                    type = MessageType.Warning;
+                    return L.F("{0} は、このツールが作ったファイルではないので、そのままにしました。", file);
+                case CableAiGuide.Result.OutsideProject:
+                    type = MessageType.Warning;
+                    return L.T("プロジェクトのフォルダの中を選んでください（ほかのプロジェクトや PC 全体にはインストールしません）。");
+                case CableAiGuide.Result.NoGuide:
+                    type = MessageType.Error;
+                    return L.T("パッケージの中に、AI 向けの使い方（AI/SKILL.md）が見つかりません。");
                 default:
-                    return null;
+                    type = MessageType.Error;
+                    return L.T("できませんでした。理由は Console に出ています。");
             }
         }
 
-        /// <summary>最初の画面の「AI 用ガイド」のボタンに出す文。入っている所（プロジェクトからの場所）から作る</summary>
-        internal static string AiGuideSummary(IReadOnlyList<string> installedFolders)
+        /// <summary>最初の画面の「AI 連携」の行に出す、いまの状態。入っている所（プロジェクトからの場所）から作る</summary>
+        internal static string AiIntegrationSummary(IReadOnlyList<string> installedFolders)
         {
-            if (installedFolders == null || installedFolders.Count == 0) return L.T("入れていない（入れる先を選ぶ）");
+            if (installedFolders == null || installedFolders.Count == 0) return L.T("未インストール");
             if (installedFolders.Count == 1)
             {
                 foreach (CableAiGuide.Target target in CableAiGuide.TARGETS)
-                    if (target.folder == installedFolders[0]) return L.F("{0} に入れてある", L.T(target.label));
-                return L.F("{0} に入れてある", installedFolders[0]);
+                    if (target.folder == installedFolders[0]) return L.F("{0} にインストール済み", L.T(target.label));
+                return L.F("{0} にインストール済み", installedFolders[0]);
             }
-            return L.F("{0} か所に入れてある", installedFolders.Count);
+            return L.F("{0} か所にインストール済み", installedFolders.Count);
+        }
+
+        /// <summary>最初の画面の「AI 連携」の行の、ダイアログを開くボタンの名前</summary>
+        internal static string AiIntegrationOpenButton(IReadOnlyList<string> installedFolders)
+        {
+            return installedFolders != null && installedFolders.Count > 0 ? L.T("変更・アンインストール…") : L.T("インストール…");
         }
 
         /// <summary>

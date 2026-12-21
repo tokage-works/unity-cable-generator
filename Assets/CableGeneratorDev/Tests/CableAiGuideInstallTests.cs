@@ -5,7 +5,7 @@ using UnityEngine;
 namespace TokageWorks.Tests
 {
     /// <summary>
-    /// 「AI 用ガイド」を入れる・外す（CableAiGuide）。本当のプロジェクトには書かず、一時フォルダをプロジェクトのフォルダの代わりにして確かめる
+    /// 「AI 連携」をインストール・アンインストールする（CableAiGuide）。本当のプロジェクトには書かず、一時フォルダをプロジェクトのフォルダの代わりにして確かめる
     /// </summary>
     public class CableAiGuideInstallTests
     {
@@ -139,11 +139,62 @@ namespace TokageWorks.Tests
         [Test]
         public void Summary_SaysWhereItIsInstalled()
         {
-            Assert.AreEqual("入れていない（入れる先を選ぶ）", CableEditSession.AiGuideSummary(CableAiGuide.InstalledFolders()));
+            Assert.AreEqual("未インストール", CableEditSession.AiIntegrationSummary(CableAiGuide.InstalledFolders()));
+            Assert.AreEqual("インストール…", CableEditSession.AiIntegrationOpenButton(CableAiGuide.InstalledFolders()));
             CableAiGuide.Install(".claude/skills");
-            Assert.AreEqual("Claude Code に入れてある", CableEditSession.AiGuideSummary(CableAiGuide.InstalledFolders()));
+            Assert.AreEqual("Claude Code にインストール済み", CableEditSession.AiIntegrationSummary(CableAiGuide.InstalledFolders()));
+            Assert.AreEqual("変更・アンインストール…", CableEditSession.AiIntegrationOpenButton(CableAiGuide.InstalledFolders()));
             CableAiGuide.Install(".agents/skills");
-            Assert.AreEqual("2 か所に入れてある", CableEditSession.AiGuideSummary(CableAiGuide.InstalledFolders()));
+            Assert.AreEqual("2 か所にインストール済み", CableEditSession.AiIntegrationSummary(CableAiGuide.InstalledFolders()));
+        }
+
+        [Test]
+        public void DialogRows_ShowEachAiWithWhatTheButtonDoes()
+        {
+            var rows = CableEditSession.AiIntegrationRows();
+            Assert.AreEqual(2, rows.Count, "決まった AI は 2 つ");
+            Assert.AreEqual("Claude Code", rows[0].name);
+            Assert.AreEqual(".claude/skills/procedural-cable-generator/SKILL.md", rows[0].file, "できるファイルを先に見せる");
+            Assert.AreEqual("未インストール", rows[0].status);
+            Assert.AreEqual("インストール", rows[0].button);
+
+            CableAiGuide.Install(".claude/skills");
+            Assert.AreEqual(CableAiGuide.Result.Installed, CableAiGuide.InstallOther(Path.Combine(root, ".github/skills"), out string other));
+            rows = CableEditSession.AiIntegrationRows();
+            Assert.AreEqual("インストール済み", rows[0].status);
+            Assert.AreEqual("アンインストール", rows[0].button);
+            Assert.AreEqual("未インストール", rows[1].status, "選んだ所にだけ入る");
+            Assert.AreEqual(3, rows.Count, "そのほかの場所でインストールした所も、外せるよう行に出る");
+            Assert.AreEqual(".github/skills", rows[2].folder);
+            Assert.AreEqual("アンインストール", rows[2].button);
+        }
+
+        [Test]
+        public void MainMenu_IsOneItemThatOpensTheDialog()
+        {
+            // サブメニューで、押すとすぐ入れる・外す形にはしない（何が起きるのか分からなかった）。マニュアルと README もこの名前で書いている
+            var paths = new System.Collections.Generic.List<string>();
+            foreach (var method in typeof(CableAiIntegrationWindow).GetMethods(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
+                foreach (UnityEditor.MenuItem item in method.GetCustomAttributes(typeof(UnityEditor.MenuItem), false)) paths.Add(item.menuItem);
+            CollectionAssert.AreEqual(new[] { "Tools/TokageWorks/Install AI Integration (Claude Code, Codex, Cursor)..." }, paths);
+            string manual = File.ReadAllText(Path.Combine(Path.GetDirectoryName(Application.dataPath), "Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.md"));
+            StringAssert.Contains("`Tools > TokageWorks > Install AI Integration (Claude Code, Codex, Cursor)...`", manual);
+        }
+
+        [Test]
+        public void Notes_SayWhatHappenedAndWhatToDoNext()
+        {
+            string file = CableAiGuide.FileIn(".claude/skills");
+            StringAssert.Contains("このプロジェクトのケーブルを配線して", CableEditSession.AiIntegrationNote(CableAiGuide.Result.Installed, file, out UnityEditor.MessageType type));
+            Assert.AreEqual(UnityEditor.MessageType.Info, type);
+            StringAssert.Contains(file, CableEditSession.AiIntegrationNote(CableAiGuide.Result.Removed, file, out type));
+            Assert.AreEqual(UnityEditor.MessageType.Info, type);
+            // できなかったときも、ダイアログの中に理由を出す（別のダイアログを重ねない）
+            foreach (CableAiGuide.Result result in new[] { CableAiGuide.Result.NotOurs, CableAiGuide.Result.OutsideProject, CableAiGuide.Result.NoGuide, CableAiGuide.Result.Failed })
+            {
+                Assert.IsNotEmpty(CableEditSession.AiIntegrationNote(result, file, out type), result.ToString());
+                Assert.AreNotEqual(UnityEditor.MessageType.Info, type, result.ToString());
+            }
         }
     }
 }

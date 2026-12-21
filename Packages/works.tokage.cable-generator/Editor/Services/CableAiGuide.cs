@@ -124,7 +124,7 @@ namespace TokageWorks
             text.Append("---\n\n");
             text.Append(MARK).Append("\n\n");
             text.Append("# Procedural Cable Generator\n\n");
-            text.Append(L.T("このファイルは、Cable Generator のウィンドウの「AI 用ガイド」が作りました。同じ所から外せます。")).Append("\n\n");
+            text.Append(L.T("このファイルは、Cable Generator の「AI 連携」（Tools > TokageWorks > Install AI Integration）が作りました。同じ所からアンインストールできます。")).Append("\n\n");
             text.Append(L.T("ここには場所だけを書いてあります。使い方の本文は次のファイルです。作業の前に、全部読んでください。")).Append("\n\n");
             text.Append("`").Append(guide).Append("`\n\n");
             text.Append(L.T("見つからないときは、Unity のパッケージ works.tokage.cable-generator のフォルダ（Packages か Library/PackageCache の中）の AI/SKILL.md を探してください。")).Append("\n");
@@ -147,7 +147,7 @@ namespace TokageWorks
             }
             catch (Exception e)
             {
-                Debug.LogWarning(L.F("AI 用ガイドを入れられませんでした: {0}", e.Message));
+                Debug.LogWarning(L.F("AI 連携をインストールできませんでした: {0}", e.Message));
                 return Result.Failed;
             }
         }
@@ -177,7 +177,7 @@ namespace TokageWorks
             }
             catch (Exception e)
             {
-                Debug.LogWarning(L.F("AI 用ガイドを外せませんでした: {0}", e.Message));
+                Debug.LogWarning(L.F("AI 連携をアンインストールできませんでした: {0}", e.Message));
                 return Result.Failed;
             }
         }

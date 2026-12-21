@@ -556,6 +556,18 @@ namespace TokageWorks
                 }
                 found.Add(customize);
             }
+            // 「AI 連携」のダイアログも、次の位置に並べて撮る
+            CableAiIntegrationWindow[] ai = Resources.FindObjectsOfTypeAll<CableAiIntegrationWindow>();
+            if (ai.Length > 0 && ai[0] != null)
+            {
+                Rect wanted = ToolRect(found.Count);
+                if ((ai[0].position.position - wanted.position).sqrMagnitude > 1f || (ai[0].position.size - wanted.size).sqrMagnitude > 1f)
+                {
+                    ai[0].position = wanted;
+                    ai[0].Repaint();
+                }
+                found.Add(ai[0]);
+            }
             return found;
         }
 
@@ -811,6 +823,7 @@ namespace TokageWorks
             foreach (CableGeneratorWindow window in Resources.FindObjectsOfTypeAll<CableGeneratorWindow>()) window.Close();
             // カスタマイズのウィンドウも閉じ、覚えているタブと「合う端子」、前の課題で登録した端子を消す
             foreach (CableCustomizeWindow window in Resources.FindObjectsOfTypeAll<CableCustomizeWindow>()) window.Close();
+            foreach (CableAiIntegrationWindow window in Resources.FindObjectsOfTypeAll<CableAiIntegrationWindow>()) window.Close();
             EditorPrefs.DeleteKey("TokageWorks.CableCustomize.Tab");
             EditorPrefs.DeleteKey("TokageWorks.CableCustomize.Tag");
             if (AssetDatabase.IsValidFolder(CablePaths.CustomConnectorFolder)) AssetDatabase.DeleteAsset(CablePaths.CustomConnectorFolder);
@@ -861,7 +874,7 @@ namespace TokageWorks
             {
                 L.Setting = null;
                 L.SetOverride(number == 26 ? "en" : null);
-                // 前の被験者が入れた「AI 用ガイド」を外す
+                // 前の被験者がインストールした「AI 連携」を外す
                 foreach (string folder in CableAiGuide.InstalledFolders()) CableAiGuide.Uninstall(folder);
             }
             // AC アダプターの課題（21・25）：ミキサーの電源の口を、DC プラグの口にする（シーンは保存しないので、開き直すと戻る）
@@ -1161,7 +1174,7 @@ namespace TokageWorks
                     " from=" + data.fromPath + " to=" + data.toPath);
             }
             text.AppendLine("savedCount=" + count);
-            // 1.2 の課題の判定：言語、モード、「AI 用ガイド」を入れた先、置いた小物、中間点の寄せ方
+            // 1.2 の課題の判定：言語、モード、「AI 連携」をインストールした先、置いた小物、中間点の寄せ方
             text.AppendLine("lang=" + L.Current + " setting=" + L.Setting + " detailed=" + EditorPrefs.GetBool("TokageWorks.CableGenerator.Detailed", false));
             text.AppendLine("aiGuide=[" + string.Join(", ", CableAiGuide.InstalledFolders()) + "]");
             foreach (GameObject root in EditorSceneManager.GetActiveScene().GetRootGameObjects())
