@@ -386,6 +386,18 @@ namespace TokageWorks
         }
 
         [Test]
+        public void PropButtons_WrapToNextLineInsteadOfGoingOffTheWindow()
+        {
+            // 収まるなら 1 行
+            CollectionAssert.AreEqual(new[] { 4 }, CableEditSession.WrapButtons(new[] { 60f, 70f, 70f, 80f }, 300f, 4f));
+            // 収まらない分は次の行へ（英語で「AC adapter」が窓の外に出て見えなかった）
+            CollectionAssert.AreEqual(new[] { 2, 2 }, CableEditSession.WrapButtons(new[] { 80f, 140f, 80f, 90f }, 230f, 4f));
+            // 1 つでも幅を超えるボタンは、その行に 1 つだけ置く（消さない）
+            CollectionAssert.AreEqual(new[] { 1, 1 }, CableEditSession.WrapButtons(new[] { 400f, 50f }, 300f, 4f));
+            CollectionAssert.IsEmpty(CableEditSession.WrapButtons(new float[0], 300f, 4f));
+        }
+
+        [Test]
         public void FacingPort_SnapsEvenWhenTheMouseHitsTheFloorBehind()
         {
             // 小物の箱の側面の口は、丸が箱の外にはみ出して見える。そこを押すと光線は奥の床に当たるが、丸の上ならつながる

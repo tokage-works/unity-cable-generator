@@ -277,6 +277,12 @@ namespace TokageWorks
             }
         }
 
+        /// <summary>「AI に渡す文をコピー」を押したあとに、ダイアログに出す知らせ</summary>
+        internal static string AiCopyNote(string prompt)
+        {
+            return L.F("AI に渡す文をコピーしました。AI との会話に貼り、続けて頼みたい配線を書きます：{0}", prompt);
+        }
+
         /// <summary>最初の画面の「AI 連携」の行に出す、いまの状態。入っている所（プロジェクトからの場所）から作る</summary>
         internal static string AiIntegrationSummary(IReadOnlyList<string> installedFolders)
         {
@@ -941,6 +947,31 @@ namespace TokageWorks
                     L.T(entry.label), L.T(CablePresets.FindById("power-standard").name), L.T(CablePresets.FindById("dc-adapter").name));
             }
             return L.F("{0}を、見ている所の下の面に置きました。Scene ビューで位置を合わせます。差し込み口は、ケーブルのつなぐ先に使えます。", L.T(entry.label));
+        }
+
+        /// <summary>
+        /// 横に並べるボタンを、使える幅に収まるよう何行かに分ける。返すのは各行のボタンの数。
+        /// 幅が足りない行にも、ボタンを 1 つは置く（英語では名前が長く、「小物を置く」の 4 つ目が窓の外に出て見えなかった）
+        /// </summary>
+        internal static List<int> WrapButtons(IReadOnlyList<float> widths, float available, float gap)
+        {
+            var lines = new List<int>();
+            int count = 0;
+            float used = 0f;
+            foreach (float width in widths)
+            {
+                float need = count == 0 ? width : used + gap + width;
+                if (count > 0 && need > available)
+                {
+                    lines.Add(count);
+                    count = 0;
+                    need = width;
+                }
+                used = need;
+                count++;
+            }
+            if (count > 0) lines.Add(count);
+            return lines;
         }
 
         /// <summary>中間点の一覧の上に 1 度だけ出す、3 つの寄せ方の違い</summary>

@@ -148,30 +148,50 @@ namespace TokageWorks
         /// <summary>同梱の小物（電源タップ、ケーブルリール）を Scene ビューの注視点に置くボタン</summary>
         private void DrawProps()
         {
-            using (new EditorGUILayout.HorizontalScope())
+            // 窓の幅に収まらないときは、次の行に回す（英語では名前が長く、4 つ目が窓の外に出て見えなかった）
+            IReadOnlyList<CableProps.Entry> entries = CableProps.ENTRIES;
+            GUIStyle style = EditorStyles.miniButton;
+            var contents = new GUIContent[entries.Count];
+            var widths = new float[entries.Count];
+            for (int i = 0; i < entries.Count; i++)
             {
-                EditorGUILayout.PrefixLabel(new GUIContent(L.T("小物を置く"), L.T("差し込み口に「つなぐ先」の目印が付いた小物を、Scene ビューの中心に置く。マテリアルは上で選んだ種類になる")));
-                foreach (CableProps.Entry entry in CableProps.ENTRIES)
+                contents[i] = new GUIContent(L.T(entries[i].label), L.T(entries[i].tooltip));
+                // ボタンは文の両脇の余白を少し詰めて並ぶので、その分を引いて見積もる
+                widths[i] = style.CalcSize(contents[i]).x - style.padding.horizontal * 0.5f;
+            }
+            float available = position.width - EditorGUIUtility.labelWidth - 6f;
+            List<int> lines = CableEditSession.WrapButtons(widths, available, Mathf.Max(style.margin.left, style.margin.right));
+            int next = 0;
+            for (int line = 0; line < lines.Count; line++)
+            {
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (GUILayout.Button(new GUIContent(L.T(entry.label), L.T(entry.tooltip)), EditorStyles.miniButton))
-                    {
-                        SceneView view = SceneView.lastActiveSceneView;
-                        // 見ている所の中心の、真下の面（床や机）に置く。中心は宙にあることが多く、そのまま置くと浮く
-                        GameObject placed = CableProps.Place(entry, CableProps.SurfaceBelow(view != null ? view.pivot : Vector3.zero), CableMaterialLibrary.Selected);
-                        if (placed == null) session.ShowMessage(L.F("{0}のプレハブが見つかりません（{1}）", L.T(entry.label), CableProps.PrefabPath(entry)), MessageType.Warning);
-                        else
-                        {
-                            Selection.activeGameObject = placed;
-                            EditorGUIUtility.PingObject(placed);
-                            // 置いたあとに何をするかを知らせる（AC アダプターの箱は、どのケーブルをどの口につなぐかが分からなかった）
-                            session.ShowMessage(CableEditSession.PropPlacedNote(entry), MessageType.Info);
-                        }
-                        MarkHomeDirty();
-                        GUIUtility.ExitGUI();
-                    }
-                    CableGuiProbe.Mark("prop:" + entry.prefab);
+                    if (line == 0) EditorGUILayout.PrefixLabel(new GUIContent(L.T("小物を置く"), L.T("差し込み口に「つなぐ先」の目印が付いた小物を、Scene ビューの中心に置く。マテリアルは上で選んだ種類になる")));
+                    else EditorGUILayout.PrefixLabel(" ");
+                    for (int n = 0; n < lines[line]; n++, next++) DrawPropButton(entries[next], contents[next]);
                 }
             }
+        }
+
+        private void DrawPropButton(CableProps.Entry entry, GUIContent content)
+        {
+            if (GUILayout.Button(content, EditorStyles.miniButton))
+            {
+                SceneView view = SceneView.lastActiveSceneView;
+                // 見ている所の中心の、真下の面（床や机）に置く。中心は宙にあることが多く、そのまま置くと浮く
+                GameObject placed = CableProps.Place(entry, CableProps.SurfaceBelow(view != null ? view.pivot : Vector3.zero), CableMaterialLibrary.Selected);
+                if (placed == null) session.ShowMessage(L.F("{0}のプレハブが見つかりません（{1}）", L.T(entry.label), CableProps.PrefabPath(entry)), MessageType.Warning);
+                else
+                {
+                    Selection.activeGameObject = placed;
+                    EditorGUIUtility.PingObject(placed);
+                    // 置いたあとに何をするかを知らせる（AC アダプターの箱は、どのケーブルをどの口につなぐかが分からなかった）
+                    session.ShowMessage(CableEditSession.PropPlacedNote(entry), MessageType.Info);
+                }
+                MarkHomeDirty();
+                GUIUtility.ExitGUI();
+            }
+            CableGuiProbe.Mark("prop:" + entry.prefab);
         }
 
         /// <summary>

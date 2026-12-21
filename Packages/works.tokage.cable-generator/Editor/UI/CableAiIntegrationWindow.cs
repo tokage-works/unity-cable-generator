@@ -17,8 +17,8 @@ namespace TokageWorks
         private List<CableEditSession.AiIntegrationRow> rows;
         private double checkedAt;
         private int stamp = -1;
-        private string note;
-        private MessageType noteType;
+        // 知らせは文でなく結果で覚え、出すたびに文を作る（開いたまま言語を変えると、前の言語の文が残っていた）
+        private System.Func<(string text, MessageType type)> note;
         private Vector2 scroll;
         private GUIStyle titleStyle;
 
@@ -77,10 +77,11 @@ namespace TokageWorks
                 GUILayout.FlexibleSpace();
             }
 
-            if (!string.IsNullOrEmpty(note))
+            if (note != null)
             {
+                (string text, MessageType type) = note();
                 EditorGUILayout.Space(10f);
-                EditorGUILayout.HelpBox(Text(note), noteType);
+                EditorGUILayout.HelpBox(Text(text), type);
             }
             EditorGUILayout.EndVertical();
             EditorGUILayout.EndScrollView();
@@ -148,17 +149,18 @@ namespace TokageWorks
             string prompt = CableAiGuide.Prompt();
             if (prompt == null) { ShowResult(CableAiGuide.Result.NoGuide, null); return; }
             EditorGUIUtility.systemCopyBuffer = prompt;
-            note = L.F("AI に渡す文をコピーしました。AI との会話に貼り、続けて頼みたい配線を書きます：{0}", prompt);
-            noteType = MessageType.Info;
-            Debug.Log(note);
+            note = () => (CableEditSession.AiCopyNote(prompt), MessageType.Info);
+            Debug.Log(note().text);
         }
 
         /// <summary>結果をダイアログの下に出す。うまくいったときは Console にも書く</summary>
         private void ShowResult(CableAiGuide.Result result, string folder)
         {
-            note = CableEditSession.AiIntegrationNote(result, folder != null ? CableAiGuide.FileIn(folder) : null, out noteType);
-            if (noteType == MessageType.Info) Debug.Log(note);
-            else Debug.LogWarning(note);
+            string file = folder != null ? CableAiGuide.FileIn(folder) : null;
+            note = () => (CableEditSession.AiIntegrationNote(result, file, out MessageType kind), kind);
+            (string text, MessageType type) = note();
+            if (type == MessageType.Info) Debug.Log(text);
+            else Debug.LogWarning(text);
             rows = null;
             Repaint();
         }
