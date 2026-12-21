@@ -145,6 +145,7 @@ In batch mode, open the scene first and save at the end.
 | `wraps` | Wraps around poles (array of `CableWrapSpec`): `axisStart`, `axisEnd` (two points on the pole's axis, in world space; either order works, the wrap starts from the side the cable comes from; the two ends of the stretch to wrap are enough, not the whole pole), `rodRadius` (pole radius), `turns` (number of turns; 0 decides it from the length; negative winds the other way), `jitter` (unevenness 0 to 1, default 0.3) |
 | `bundleWithPath` | Hierarchy path of a saved cable to bundle with. Fastens next to that cable's fastening points. `waypoints` are not used |
 | `startConnector`, `endConnector` | Connector overrides (list below) |
+| `startPlugReversed`, `endPlugReversed` | `true` plugs the AC adapter body (`AcAdapter`) into the outlet turned 180°. The cord comes out of the top of the body (by default, the bottom). Not for other connectors |
 | `connectorColor` | Connector band color: `Red`, `White`, `Yellow`, `Black` |
 | `color` | Cable color: `Black`, `White`, `Gray`, `Red`, `Blue`, `Yellow`, `Green` |
 | `tripleCord` | `true` makes a triple cord (yellow, white and red AV cable) |
@@ -312,6 +313,7 @@ Both only read; nothing is changed. Use them to collect ports before wiring, and
 |---|---|
 | `fromPath`, `toPath`, `from`, `to` | Recorded ports, and the Transforms found now (null when not found) |
 | `startConnector`, `endConnector` | Connectors at both ends |
+| `startPlugReversed`, `endPlugReversed` | Whether the connector is plugged in turned 180° (AC adapter body only) |
 | `length`, `diameter` | Length and thickness (m) |
 | `fasteners`, `wraps` | Number of fastened points and of wraps around poles |
 | `waypoints` | Waypoints between the ends (world space) |

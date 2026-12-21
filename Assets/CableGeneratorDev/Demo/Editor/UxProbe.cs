@@ -878,7 +878,7 @@ namespace TokageWorks
                 foreach (string folder in CableAiGuide.InstalledFolders()) CableAiGuide.Uninstall(folder);
             }
             // AC アダプターの課題（21・25）：ミキサーの電源の口を、DC プラグの口にする（シーンは保存しないので、開き直すと戻る）
-            if (number == 21 || number == 25)
+            if (number == 21 || number == 25 || number == 27)
             {
                 foreach (Transform port in CablePort.FindInScene())
                 {
@@ -895,6 +895,11 @@ namespace TokageWorks
                     break;
                 case 26:
                     view.LookAtDirect(new Vector3(0.55f, 0.50f, 0.10f), Quaternion.Euler(24f, 200f, 0f), 1.55f);
+                    break;
+                case 27:
+                    // AC アダプターの本体を電源タップに挿したケーブルを用意して、ウィンドウで開く（「逆向きに挿す」を確かめる）
+                    BuildAdapterCable();
+                    view.LookAtDirect(new Vector3(0.40f, 0.10f, 0.90f), Quaternion.Euler(35f, 200f, 0f), 0.45f);
                     break;
                 case 8:
                     // 床の電源タップと、机の上のミキサーの背面が両方見える所から
@@ -982,6 +987,11 @@ namespace TokageWorks
                 tool.position = ToolRect(0);
                 tool.Repaint();
             }
+            if (number == 27 && tool != null && adapterCable != null)
+            {
+                Selection.activeGameObject = adapterCable;
+                tool.Session.LoadSelected(adapterCable);
+            }
             if (number == 14) CableCustomizeWindow.OpenConnectors(CableCustomizeWindow.FindDefinitions().Count > 0 ? CableCustomizeWindow.FindDefinitions()[0] : null);
             view.Repaint();
         }
@@ -1044,6 +1054,37 @@ namespace TokageWorks
             };
             CableAutoRouter.Report made = CableAutoRouter.ConnectAllReport(list, CableAssetBaker.DEFAULT_FOLDER, null, true);
             if (made.AnyFailed) throw new Exception("ケーブルを用意できません: " + made.text);
+            Selection.activeObject = null;
+        }
+
+        // 課題 27 で用意した、AC アダプターのケーブル
+        private static GameObject adapterCable;
+
+        /// <summary>電源タップの口から、ミキサーの DC の口へ、AC アダプターの本体のケーブルを保存しておく（課題 27）</summary>
+        private static void BuildAdapterCable()
+        {
+            Transform dc = null, outlet = null;
+            foreach (Transform port in CablePort.FindInScene())
+            {
+                if (port.name.StartsWith("Port_Mixer_DC_In")) dc = port;
+                if (port.name.StartsWith(DemoSceneBuilder.PORT_STRIP)) outlet = port;
+            }
+            if (dc == null || outlet == null) throw new Exception("電源タップの口か、ミキサーの DC の口がありません。");
+            var list = new[]
+            {
+                new CableConnection
+                {
+                    name = "Cable_AcAdapter",
+                    fromPath = CableAutoRouter.GetPath(outlet),
+                    toPath = CableAutoRouter.GetPath(dc),
+                    preset = "ac-adapter-wall",
+                    slack = 0.25f,
+                    seed = 5,
+                },
+            };
+            CableAutoRouter.Report made = CableAutoRouter.ConnectAllReport(list, CableAssetBaker.DEFAULT_FOLDER, null, true);
+            if (made.AnyFailed) throw new Exception("ケーブルを用意できません: " + made.text);
+            adapterCable = made.results[0].cable;
             Selection.activeObject = null;
         }
 

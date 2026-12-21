@@ -1774,7 +1774,7 @@ Scene
   <li>Press "Settle with gravity", then save.</li>
 </ol>
 <ul>
-  <li>The cord comes out of the bottom of the body (the downward direction of the outlet). The outlet decides the direction of the prongs, so on a connected end you cannot choose which way the cord comes out.</li>
+  <li>The cord comes out of the bottom of the body (the downward direction of the outlet). To have it come out of the top, turn on "Plug in reversed (180°)" in the Start box (like a real one, the prongs go in turned 180°). The yellow arrow in the Scene view shows where the cord comes out. The port itself is not rotated, so other cables plugged into the same port do not change.</li>
   <li>On an end placed on a wall or surface without a port, you can choose the "Cable exit direction (°)" with "Up", "Down", "Left" and "Right" (the default is down).</li>
   <li>On an end placed on the floor, the body lies with its prongs facing up.</li>
   <li>The body is 40 mm wide, so on a power strip it covers the next outlet (just like the real thing).</li>
@@ -1959,6 +1959,7 @@ Scene
   <li>Even if the equipment has no Collider, hovering over its visible mesh shows a light blue circle, and clicking inside the circle connects (there must be something with a Collider, such as the floor, behind the equipment). To make cables rest on the equipment, or to check whether cables pass through it, add a Collider (<a href="#b-colliders-and-layers">Appendix B</a>).</li>
   <li>If the equipment is a prefab, open the prefab (Prefab Mode) and place the port inside it. The port is then added to every instance of that prefab. You can also add it only to the equipment in the scene.</li>
   <li>For a triple cord (<a href="#triple-cord-for-yellow-white-and-red-av-cables">Chapter 6</a>), place the port at the middle socket and point +Y to the top of the equipment. The three connectors line up along the port's X axis.</li>
+  <li>On a connected end, the port's +Y decides which way up the connector is (the window shows no rotation field). To change it, rotate the port around its +Z axis (the blue arrow), then press "Re-fit misaligned cables" on the first screen. Other cables plugged into the same port turn too. For the AC adapter body, use "Plug in reversed (180°)" on that end instead, without rotating the port (<a href="#connect-an-ac-adapter">Chapter 8</a>).</li>
 </ul>
 </div>
 </details>
@@ -2384,6 +2385,7 @@ Debug.Log(result);</code></pre>
 <tr><td><code>fastenInterval</code></td><td>If above 0, adds fastenings at this spacing (m) between fastening points that lie in a straight line. None are added where the surface ends</td></tr>
 <tr><td><code>fastenTapeColor</code></td><td>Tape color. <code>White</code>, <code>Black</code>, <code>Silver</code>. If empty, the preset's value is kept</td></tr>
 <tr><td><code>bundleWithPath</code></td><td>Optional. Hierarchy path of the saved cable to bundle with. The cable is fastened beside the other cable's fastening points, offset by the thickness (<a href="#bundle-several-cables-together">Bundle several cables together</a>). When set, <code>waypoints</code> is not used. The tape gets the same color and width as the other cable's</td></tr>
+<tr><td><code>startPlugReversed</code>, <code>endPlugReversed</code></td><td>Optional. <code>true</code> plugs that end's connector into the port turned 180° (the cord comes out above the socket). Works only on an end with the AC adapter body (<code>AcAdapter</code>); with other connectors it is not used and you get a warning. Used only when the cable is made; a rebuild keeps the saved value </td></tr>
 <tr><td><code>useFromDirection</code>, <code>useToDirection</code></td><td>Whether to use the port's direction (default true)</td></tr>
 <tr><td><code>diameter</code>, <code>seed</code></td><td>Override the diameter (m) and the random seed</td></tr>
 </tbody></table></div>
@@ -2431,7 +2433,7 @@ Debug.Log(result);</code></pre>
 <tbody>
 <tr><td><code>Connect(connection, folder, parent, out message)</code></td><td>Makes a single cable</td></tr>
 <tr><td><code>RegenerateUnder(parent)</code></td><td>Rebuilds all cables under the parent to fit their ports</td></tr>
-<tr><td><code>Describe(cable)</code>, <code>DescribeUnder(parent)</code></td><td>Returns what a saved cable contains (connectors, length, ports, end gap, number of fasteners and wraps, waypoints). It only reads and changes nothing </td></tr>
+<tr><td><code>Describe(cable)</code>, <code>DescribeUnder(parent)</code></td><td>Returns what a saved cable contains (connectors and whether they are plugged in reversed, length, ports, end gap, number of fasteners and wraps, waypoints). It only reads and changes nothing </td></tr>
 <tr><td><code>ListPorts(parent)</code></td><td>Lists the ports in the scene (hierarchy path, matching connectors, position and direction, connected cables). Leave out the parent to list the whole scene </td></tr>
 <tr><td><code>RewritePaths(cable, oldPrefix, newPrefix, exact)</code></td><td>After you move ports under another parent, rewrites the recorded paths (the shape is not rebuilt). The fourth argument <code>exact</code> is optional. With <code>true</code>, only ends whose whole path matches are rewritten (for renaming a single port: changing <code>Port_In</code> does not change <code>Port_In2</code>)</td></tr>
 </tbody></table></div>

@@ -1774,7 +1774,7 @@ svg .brace { fill: none; stroke: var(--fg); stroke-width: 1.5; }
   <li>「重力でなじませる」を押して、保存する。</li>
 </ol>
 <ul>
-  <li>コードは、本体の下（コンセントの下の向き）から出ます。刃の向きがコンセントで決まるので、つないだ端では、コードの出る向きは選べません。</li>
+  <li>コードは、本体の下（コンセントの下の向き）から出ます。上から出したいときは、始点の枠の「逆向きに挿す（180°）」を ON にします（実物と同じく、刃を 180 度逆にして挿します）。Scene ビューの黄色い矢印が、コードの出る向きです。つなぐ先は回さないので、同じ口に挿すほかのケーブルは変わりません。</li>
   <li>つなぐ先の無い壁や面に置いた端では、「ケーブルの出る向き」を上・下・左・右から選べます（はじめは下）。</li>
   <li>床に置いた端では、本体は刃を上にして寝ます。</li>
   <li>本体は幅 40 mm あるので、電源タップでは隣の口にかぶります（本物と同じです）。</li>
@@ -1959,6 +1959,7 @@ svg .brace { fill: none; stroke: var(--fg); stroke-width: 1.5; }
   <li>機材に Collider が無くても、見えているメッシュにマウスを乗せれば水色の丸が出て、丸の中をクリックすればつながります（機材の奥に、床など Collider のある物が要ります）。ケーブルを機材の上に乗せたいときや、機材を突き抜けていないか調べたいときは、Collider を付けます（<a href="#b-collider-とレイヤー">付録 B</a>）。</li>
   <li>機材がプレハブなら、プレハブを開いて（Prefab モード）その中に置くと、同じプレハブのほかの機材にも付きます。シーンの機材にだけ足してもかまいません。</li>
   <li>3 本並びのケーブル（<a href="#3-本並び黄白赤の-av-ケーブル">6 章</a>）では、真ん中の差し込み口に置き、+Y を機材の上に向けます。3 つの端子は、つなぐ先の X 軸の向きに並びます。</li>
+  <li>つないだ端の端子の上下は、つなぐ先の +Y で決まります（ウィンドウには回転の欄が出ません）。変えたいときは、つなぐ先を +Z（青い矢印）の軸で回し、最初の画面の「離れているケーブルを合わせ直す」を押します。同じつなぐ先に挿すほかのケーブルの向きも変わります。AC アダプターの本体は、つなぐ先を回さずに、その端の「逆向きに挿す（180°）」で逆にできます（<a href="#ac-アダプターをつなぐ">8 章</a>）。</li>
 </ul>
 </div>
 </details>
@@ -2384,6 +2385,7 @@ Debug.Log(result);</code></pre>
 <tr><td><code>fastenInterval</code></td><td>0 より大きければ、まっすぐ並んだ留める点のあいだを、この間隔 (m) で留める。面が途切れる所には足さない</td></tr>
 <tr><td><code>fastenTapeColor</code></td><td>テープの色。<code>White</code>、<code>Black</code>、<code>Silver</code>。空ならプリセットのまま</td></tr>
 <tr><td><code>bundleWithPath</code></td><td>省略可。束ねる相手の、保存したケーブルの階層パス。相手の留める点の横に、太さぶんずらして留める（<a href="#何本かを束ねて留める">何本かを束ねて留める</a>）。入れると <code>waypoints</code> は使わない。テープは相手と同じ色と幅になる</td></tr>
+<tr><td><code>startPlugReversed</code>・<code>endPlugReversed</code></td><td>省略可。<code>true</code> で、その端の端子をつなぐ先へ 180 度逆に挿す（コードが差し込み口の上へ出る）。使えるのは AC アダプターの本体（<code>AcAdapter</code>）の端だけで、ほかの端子では使わずに知らせる。作るときだけ使い、作り直しでは保存した値のまま </td></tr>
 <tr><td><code>useFromDirection</code>・<code>useToDirection</code></td><td>つなぐ先の向きを使うか（既定は true）</td></tr>
 <tr><td><code>diameter</code>・<code>seed</code></td><td>直径 (m) と乱数の種の上書き</td></tr>
 </tbody></table></div>
@@ -2431,7 +2433,7 @@ Debug.Log(result);</code></pre>
 <tbody>
 <tr><td><code>Connect(接続, 保存先フォルダ, 親, out メッセージ)</code></td><td>1 本だけ作る</td></tr>
 <tr><td><code>RegenerateUnder(親)</code></td><td>親の下にあるケーブルを、すべてつなぐ先に合わせて作り直す</td></tr>
-<tr><td><code>Describe(ケーブル)</code>・<code>DescribeUnder(親)</code></td><td>保存済みのケーブルの中身を返す（端子、全長、つなぐ先、端のずれ、留め具と巻きつけの数、中間点）。読むだけで、何も変えない </td></tr>
+<tr><td><code>Describe(ケーブル)</code>・<code>DescribeUnder(親)</code></td><td>保存済みのケーブルの中身を返す（端子と、逆向きに挿したか、全長、つなぐ先、端のずれ、留め具と巻きつけの数、中間点）。読むだけで、何も変えない </td></tr>
 <tr><td><code>ListPorts(親)</code></td><td>シーンのつなぐ先を一覧にする（階層パス、合う端子、位置と向き、つないであるケーブル）。親を省くとシーンの全部 </td></tr>
 <tr><td><code>RewritePaths(ケーブル, 古いパスの先頭, 新しいパスの先頭, exact)</code></td><td>つなぐ先を別の親へ移したあと、記録したパスを書き換える（形は作り直さない）。4 つ目の <code>exact</code> は省ける。<code>true</code> にすると、パスの全体が同じ端だけを書き換える（つなぐ先 1 つの名前を変えたとき用。<code>Port_In</code> を変えても <code>Port_In2</code> は変わらない）</td></tr>
 </tbody></table></div>

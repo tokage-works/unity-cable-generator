@@ -665,6 +665,17 @@ namespace TokageWorks
                     }
                     if (c.tripleCord) s.tripleCord = true;
                     if (c.tripleJackPitch > 0f) s.tripleJackPitch = c.tripleJackPitch;
+                    // 逆向きに挿す。逆に挿して形が変わるのは AC アダプターの本体だけなので、ほかの端子では使わずに知らせる
+                    if (c.startPlugReversed)
+                    {
+                        if (CableConnectorBuilder.CanInsertReversed(s.ResolvedConnector(true))) s.startPlugReversed = true;
+                        else warnings.Add(L.T("startPlugReversed は、始点が AC アダプターの本体（AcAdapter）のときだけ使えます。"));
+                    }
+                    if (c.endPlugReversed)
+                    {
+                        if (CableConnectorBuilder.CanInsertReversed(s.ResolvedConnector(false))) s.endPlugReversed = true;
+                        else warnings.Add(L.T("endPlugReversed は、終点が AC アダプターの本体（AcAdapter）のときだけ使えます。"));
+                    }
                 }
                 // 束ねる相手は、先に探す（見つからなければ、何も作らずに失敗で返す）
                 GameObject partner = null;
@@ -785,10 +796,11 @@ namespace TokageWorks
 
                 // 端子の roll。CableMeshBuilder.AddConnector は軸を「切った位置 → 端点」とするので、
                 // 始点・終点とも軸 = 端点へ入っていく向き = -direction。
+                // 「逆向きに挿す」の端は、180 度回す（作り直すときは、保存してある値のまま）
                 if (s.ResolvedConnector(true) != CableConnectorType.None)
-                    s.startConnectorRoll = CableConnectorBuilder.PortRoll(s.ResolvedConnector(true), -from.forward, from.up);
+                    s.startConnectorRoll = CableTerminalService.TerminalRoll(s, true, from);
                 if (s.ResolvedConnector(false) != CableConnectorType.None)
-                    s.endConnectorRoll = CableConnectorBuilder.PortRoll(s.ResolvedConnector(false), -to.forward, to.up);
+                    s.endConnectorRoll = CableTerminalService.TerminalRoll(s, false, to);
 
                 // ---- 全長 ----
                 float route = CableShapeInitializer.RouteLength(data.controlPoints, s);

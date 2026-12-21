@@ -14,6 +14,7 @@ source/Edit:Move Cable End	1
 source/Edit:Randomize Cable	1
 source/Edit:Remove Cable Point	1
 source/Edit:Reset Cable Fastener Direction	1
+source/Edit:Reverse Cable Plug	1
 source/Edit:Rotate Cable End	1
 source/Edit:Set Cable Connector	1
 source/Edit:Turn Cable Plug	1

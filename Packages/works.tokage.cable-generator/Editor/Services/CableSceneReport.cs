@@ -21,6 +21,9 @@ namespace TokageWorks
         public Transform to;
         public CableConnectorType startConnector;
         public CableConnectorType endConnector;
+        /// <summary>端子を、つなぐ先へ 180 度逆に挿してあるか（AC アダプターの本体だけ）</summary>
+        public bool startPlugReversed;
+        public bool endPlugReversed;
         /// <summary>全長 (m)</summary>
         public float length;
         /// <summary>太さ (m)</summary>
@@ -89,6 +92,8 @@ namespace TokageWorks
                 toPath = asset.toPath ?? "",
                 startConnector = asset.settings.startConnector,
                 endConnector = asset.settings.endConnector,
+                startPlugReversed = asset.settings.PlugReversed(true),
+                endPlugReversed = asset.settings.PlugReversed(false),
                 length = asset.settings.cableLength,
                 diameter = asset.settings.diameter,
                 scripted = asset.autoRouted,
@@ -120,6 +125,12 @@ namespace TokageWorks
             info.line = L.F("{0}: 全長 {1:0.00} m、端子 {2} → {3}、中間点 {4}、留め具 {5}、巻きつけ {6}、端のずれ {7} / {8}",
                 cable.name, info.length, info.startConnector, info.endConnector, info.waypoints.Length, info.fasteners, info.wraps,
                 GapText(info.fromPath, info.startGap), GapText(info.toPath, info.endGap));
+            if (info.startPlugReversed || info.endPlugReversed)
+            {
+                string reversed = info.startPlugReversed && info.endPlugReversed ? L.T("両端を逆向きに挿している")
+                    : info.startPlugReversed ? L.T("始点を逆向きに挿している") : L.T("終点を逆向きに挿している");
+                info.line = L.F("{0}、{1}", info.line, reversed);
+            }
             return info;
         }
 

@@ -814,6 +814,40 @@ namespace TokageWorks
             RefreshShape();
         }
 
+        /// <summary>
+        /// 「逆向きに挿す」を出す端か。つなぐ先につないだ、逆にも挿せる端子（AC アダプターの本体）の端だけ。
+        /// つないでいない端は、「ケーブルの出る向き」で好きな向きに回せる
+        /// </summary>
+        internal bool CanReversePlug(bool isStart)
+        {
+            return EndPoint(isStart) != null && IsLinked(isStart)
+                && CableConnectorBuilder.CanInsertReversed(working.settings.ResolvedConnector(isStart));
+        }
+
+        /// <summary>この端の端子を、つなぐ先へ 180 度逆に挿しているか</summary>
+        internal bool PlugReversed(bool isStart) => working.settings.PlugReversed(isStart);
+
+        /// <summary>
+        /// 「逆向きに挿す」：つないだ端の端子（AC アダプターの本体）を、つなぐ先へ 180 度逆に挿す。コードの出る側が反対になる。
+        /// つなぐ先は回さないので、同じ口に挿すほかのケーブルは変わらない
+        /// </summary>
+        internal void SetPlugReversed(bool isStart, bool reversed)
+        {
+            if (!CanReversePlug(isStart) || PlugReversed(isStart) == reversed) return;
+            CableSettings s = working.settings;
+            Transform terminal = isStart ? startTerminal : endTerminal;
+            Edit("Reverse Cable Plug", () =>
+            {
+                if (isStart) s.startPlugReversed = reversed;
+                else s.endPlugReversed = reversed;
+                float roll = CableTerminalService.TerminalRoll(s, isStart, terminal);
+                if (isStart) s.startConnectorRoll = roll;
+                else s.endConnectorRoll = roll;
+            });
+            // 欄を通さない変更なので、ここで形を作り直す（L字は、回すとケーブルの出る向きが変わる）
+            RefreshShape();
+        }
+
         // ---------- 書き換え：留める ----------
 
         /// <summary>

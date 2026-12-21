@@ -143,6 +143,7 @@ public static class WireBooth
 | `wraps` | 棒への巻きつけ（`CableWrapSpec` の配列）。`axisStart`・`axisEnd`（棒の軸の上の 2 点。ワールド座標。どちらを先に書いても、ケーブルが来る側から巻き始める。棒の全体でなく、巻きたい区間の両端でよい）、`rodRadius`（棒の半径）、`turns`（巻き数。0 なら長さから決める。負なら逆回り）、`jitter`（不ぞろい 0〜1。書かなければ 0.3） |
 | `bundleWithPath` | 束ねる相手の、保存したケーブルの階層パス。相手の留める点の横に並べて留める。入れると `waypoints` は使わない |
 | `startConnector`・`endConnector` | 端子の上書き（下の一覧） |
+| `startPlugReversed`・`endPlugReversed` | `true` で、AC アダプターの本体（`AcAdapter`）をコンセントへ 180 度逆に挿す。コードが本体の上から出る（書かなければ下から）。ほかの端子では使えない |
 | `connectorColor` | 端子の帯の色。`Red`、`White`、`Yellow`、`Black` |
 | `color` | ケーブルの色。`Black`、`White`、`Gray`、`Red`、`Blue`、`Yellow`、`Green` |
 | `tripleCord` | `true` で 3 本並び（黄・白・赤の AV ケーブル） |
@@ -310,6 +311,7 @@ public static class WireBooth
 |---|---|
 | `fromPath`・`toPath`、`from`・`to` | 記録してあるつなぐ先と、いま見つかる Transform（見つからなければ null） |
 | `startConnector`・`endConnector` | 両端の端子 |
+| `startPlugReversed`・`endPlugReversed` | 端子を 180 度逆に挿してあるか（AC アダプターの本体だけ） |
 | `length`・`diameter` | 全長と太さ (m) |
 | `fasteners`・`wraps` | 留めてある点の数と、棒への巻きつけの数 |
 | `waypoints` | 両端を除いた中間点（ワールド座標） |

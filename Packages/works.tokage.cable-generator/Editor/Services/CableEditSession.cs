@@ -609,6 +609,9 @@ namespace TokageWorks
             bakeName = CableAssetBaker.DEFAULT_NAME;
             // テープの色は、前に選んだ色から始める（はじめは黒。床に貼るテープは黒が多い）
             working.settings.fastenTapeColor = (CableFastenerColor)Mathf.Clamp(EditorPrefs.GetInt(PREF_FASTEN_TAPE, (int)CableFastenerColor.Black), 0, 2);
+            // 逆向きに挿すかは、挿す口ごとに選ぶもの。新しいケーブルは、ふつうの向きから始める
+            working.settings.startPlugReversed = false;
+            working.settings.endPlugReversed = false;
             // 前のケーブルから残っているツールのマテリアルは、いま選んでいる種類のものに取り替える（独自のマテリアルは残す）
             if (working.material == null || CableMaterialLibrary.IsToolMaterial(working.material)) working.material = CableMaterialLibrary.GetCable(CableMaterialLibrary.Selected, working.settings.color);
             if (CableMaterialLibrary.IsToolMaterial(working.connectorMaterial)) working.connectorMaterial = null;

@@ -30,7 +30,7 @@ namespace TokageWorks
             Vector3 direction = terminal.forward;
             // 端子の軸は「端点へ入っていく向き」= -direction（CableMeshBuilder.AddConnector と同じ規則）
             CableConnectorType connector = s.ResolvedConnector(isStart);
-            float roll = CableConnectorBuilder.PortRoll(connector, -terminal.forward, terminal.up);
+            float roll = TerminalRoll(s, isStart, terminal);
             float currentRoll = isStart ? s.startConnectorRoll : s.endConnectorRoll;
             // L字のプラグ（DC・ミニプラグ）は丸いので、差し込み口の回転に決まりはない。回転（ケーブルの出る向き）は使う人が決める。
             // AC アダプターは刃があるので、差し込み口の向きで決まる
@@ -47,6 +47,18 @@ namespace TokageWorks
                 else s.endConnectorRoll = roll;
             }
             return true;
+        }
+
+        /// <summary>
+        /// つなぐ先に挿したときの、この端の端子の回転（度）。端子の上を、つなぐ先の上（+Y）に合わせる。
+        /// 「逆向きに挿す」の端（AC アダプターの本体）は、そこから 180 度回す。つなぐ先は回さないので、同じ口に挿すほかのプラグには効かない
+        /// </summary>
+        public static float TerminalRoll(CableSettings s, bool isStart, Transform terminal)
+        {
+            CableConnectorType connector = s.ResolvedConnector(isStart);
+            // 端子の軸は「端点へ入っていく向き」= -forward（CableMeshBuilder.AddConnector と同じ規則）
+            float roll = CableConnectorBuilder.PortRoll(connector, -terminal.forward, terminal.up);
+            return s.PlugReversed(isStart) ? Mathf.DeltaAngle(0f, roll + 180f) : roll;
         }
 
         /// <summary>

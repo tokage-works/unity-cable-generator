@@ -461,6 +461,47 @@ namespace TokageWorks
         }
 
         [Test]
+        public void ReversePlug_OnlyAtALinkedAdapterEnd_AndOneUndoTurnsItBack()
+        {
+            Transform outlet = new GameObject("Port_Outlet [電源プラグ]").transform;
+            outlet.SetParent(root.transform);
+            outlet.position = START;
+            outlet.rotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
+            PlaceEnds();
+            CablePresets.Find("ac-adapter-wall").Apply(session.working.settings);
+            Assert.IsFalse(session.CanReversePlug(true), "つないでいない端は、「ケーブルの出る向き」で回せるので出さない");
+
+            session.startTerminal = outlet;
+            session.SyncTerminals();
+            Assert.IsTrue(session.CanReversePlug(true), "つないだ AC アダプターの端に出す");
+            Assert.IsFalse(session.CanReversePlug(false), "DC プラグの端には出さない");
+            Assert.IsFalse(session.PlugReversed(true));
+            float normal = session.working.settings.startConnectorRoll;
+
+            Assert.AreEqual("Reverse Cable Plug", RecordedName(() => session.SetPlugReversed(true, true)));
+            Assert.IsTrue(session.PlugReversed(true));
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(normal, session.working.settings.startConnectorRoll)), Is.EqualTo(180f).Within(0.01f), "すぐに回転が変わる");
+            Assert.IsTrue(session.working.HasShape, "形を作り直す");
+            Assert.AreEqual(Quaternion.LookRotation(Vector3.back, Vector3.up), outlet.rotation, "つなぐ先は回さない");
+            session.SyncTerminals();
+            Assert.IsTrue(session.PlugReversed(true), "合わせ直しても、逆向きのまま");
+
+            Undo.PerformUndo();
+            Assert.IsFalse(session.PlugReversed(true), "1 回の Undo で戻る");
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(normal, session.working.settings.startConnectorRoll)), Is.LessThan(0.01f));
+
+            // ほかの端子では出さない
+            session.working.settings.startConnector = CableConnectorType.AcPlug2P;
+            Assert.IsFalse(session.CanReversePlug(true), "平行 2P のプラグは、逆にしても形が同じ");
+
+            // 新しいケーブルは、ふつうの向きから
+            session.working.settings.startConnector = CableConnectorType.AcAdapter;
+            session.working.settings.startPlugReversed = true;
+            session.StartNew();
+            Assert.IsFalse(session.working.settings.startPlugReversed);
+        }
+
+        [Test]
         public void AcAdapter_RollFieldOnlyWhenItMatters()
         {
             session.working.settings.startConnector = CableConnectorType.AcAdapter;

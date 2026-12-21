@@ -66,6 +66,10 @@ namespace TokageWorks
         // 省略可。束ねる相手の、保存したケーブルの階層パス。相手の留める点の横に、太さぶんずらして留める（waypoints は使わない）。
         // 作り直すたびに、相手の今の留める点に合わせ直す
         public string bundleWithPath;
+        // 省略可。始点・終点の端子を、つなぐ先へ 180 度逆に挿す（AC アダプターの本体 AcAdapter だけ。コードが差し込み口の上へ出る）。
+        // 作るときだけ使い、作り直しでは保存した値のまま
+        public bool startPlugReversed;
+        public bool endPlugReversed;
     }
 
     /// <summary>

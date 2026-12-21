@@ -135,6 +135,18 @@ namespace TokageWorks
         [Tooltip("テープの色")]
         public CableFastenerColor fastenTapeColor = CableFastenerColor.White;
 
+        // ---------- 逆向きに挿す（既存の項目の後ろに足している。古いアセットは逆にしないまま） ----------
+        [Tooltip("始点の端子を、つなぐ先へ 180 度逆に挿す（AC アダプターの本体だけ。つないだ端で効く）")]
+        public bool startPlugReversed = false;
+        [Tooltip("終点の端子を、つなぐ先へ 180 度逆に挿す")]
+        public bool endPlugReversed = false;
+
+        /// <summary>この端の端子を、つなぐ先へ 180 度逆に挿すか（逆に挿せる端子のときだけ true）</summary>
+        public bool PlugReversed(bool isStart)
+        {
+            return CableConnectorBuilder.CanInsertReversed(ResolvedConnector(isStart)) && (isStart ? startPlugReversed : endPlugReversed);
+        }
+
         /// <summary>3 本並びが効くか。カール、L字・登録した端子とは一緒に使えず、そのときは 1 本のまま</summary>
         public bool TripleCordActive
         {
@@ -279,6 +291,9 @@ namespace TokageWorks
             fastenTapeWidth = Mathf.Clamp(fastenTapeWidth, 0.01f, 0.3f);
             startConnectorRoll = Mathf.Clamp(startConnectorRoll, -180f, 180f);
             endConnectorRoll = Mathf.Clamp(endConnectorRoll, -180f, 180f);
+            // 逆に挿せない端子へ変えたら、ふつうの向きに戻す（あとで AC アダプターに戻したとき、前の「逆向き」が黙って戻らないように）
+            if (!CableConnectorBuilder.CanInsertReversed(ResolvedConnector(true))) startPlugReversed = false;
+            if (!CableConnectorBuilder.CanInsertReversed(ResolvedConnector(false))) endPlugReversed = false;
             coilWireDiameter = Mathf.Clamp(coilWireDiameter, 0.0005f, Mathf.Max(0.0005f, diameter * 0.8f));
             coilPitch = Mathf.Clamp(coilPitch, coilWireDiameter * 1.05f, 0.2f);
             coilStraightLength = Mathf.Clamp(coilStraightLength, 0f, 10f);

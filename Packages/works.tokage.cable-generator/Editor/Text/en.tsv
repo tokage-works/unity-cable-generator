@@ -33,6 +33,8 @@ startCustomConnector が見つかりません: {0}		startCustomConnector not fou
 endCustomConnector が見つかりません: {0}		endCustomConnector not found: {0}
 connectorColor を読めません: {0}		Cannot read connectorColor: {0}
 color を読めません: {0}		Cannot read color: {0}
+startPlugReversed は、始点が AC アダプターの本体（AcAdapter）のときだけ使えます。		startPlugReversed works only when the start connector is the AC adapter body (AcAdapter).
+endPlugReversed は、終点が AC アダプターの本体（AcAdapter）のときだけ使えます。		endPlugReversed works only when the end connector is the AC adapter body (AcAdapter).
 束ねる相手のケーブルが見つかりません（保存したケーブルの階層パスを入れます）: {0}		Cable to bundle with not found (enter the Hierarchy path of the saved cable): {0}
 bundleWithPath を入れたので、waypoints は使いません。		bundleWithPath is set, so waypoints is ignored. 
 waypointFastener[{0}] の「{1}」は使えません（Tape か Clip）。留めない中間点にしました。		"{1}" in waypointFastener[{0}] is not valid (use Tape or Clip). The waypoint was left unfastened. 
@@ -227,6 +229,8 @@ ON にすると、ケーブルをらせんに巻いた形（カールコード�
 留めた点と点の間の余り。0.0003 で 0.03 %。「たるみ」は、留めていない所にだけ効く		Excess between fastened points. 0.0003 is 0.03%. "Slack" only affects parts that are not fastened
 テープの幅 (m)。ケーブルに沿った向きの長さ		Tape width (m). The length along the cable
 テープの色		Tape color
+始点の端子を、つなぐ先へ 180 度逆に挿す（AC アダプターの本体だけ。つないだ端で効く）		Plug the start connector into its port turned 180° (AC adapter body only; applies to a connected end)
+終点の端子を、つなぐ先へ 180 度逆に挿す		Plug the end connector into its port turned 180°
 # --- Services/CableAiGuide.cs
 Codex・Antigravity・Cursor		Codex, Antigravity, Cursor
 このプロジェクトには、ケーブルのメッシュを作る Unity のエディター拡張「Procedural Cable Generator」が入っています。スクリプトから使う方法は {0} に書いてあります。先に全部読んでから、作業してください。		This project has "Procedural Cable Generator", a Unity editor extension that makes cable meshes. How to use it from scripts is written in {0}. Read all of it before you start.
@@ -277,6 +281,7 @@ AI 連携をアンインストールできませんでした: {0}		Could not uni
 プロジェクトのフォルダの中を選んでください（ほかのプロジェクトや PC 全体にはインストールしません）。		Choose a folder inside this project (nothing is installed in other projects or for the whole PC).
 パッケージの中に、AI 向けの使い方（AI/SKILL.md）が見つかりません。		The instructions for AI (AI/SKILL.md) were not found in the package.
 できませんでした。理由は Console に出ています。		That did not work. The reason is in the Console.
+AI に渡す文をコピーしました。AI との会話に貼り、続けて頼みたい配線を書きます：{0}		Copied the prompt for AI. Paste it into your conversation with the AI, then add the wiring you want: {0}
 {0} にインストール済み		Installed for {0}
 {0} か所にインストール済み		Installed in {0} places
 変更・アンインストール…		Change or uninstall…
@@ -452,6 +457,10 @@ parent が null です。		parent is null.
 高さ 0 の平面		Plane at height 0
 # --- Services/CableSceneReport.cs
 {0}: 全長 {1:0.00} m、端子 {2} → {3}、中間点 {4}、留め具 {5}、巻きつけ {6}、端のずれ {7} / {8}		{0}: length {1:0.00} m, connectors {2} → {3}, waypoints {4}, fasteners {5}, wraps {6}, end gap {7} / {8}
+両端を逆向きに挿している		both ends plugged in reversed
+始点を逆向きに挿している		start plugged in reversed
+終点を逆向きに挿している		end plugged in reversed
+{0}、{1}		{0}, {1}
 つなぐ先なし		no port
 つなぐ先が見つからない		port not found
 {0}（合う端子: {1}、つないであるケーブル: {2}）		{0} (matching connector: {1}, connected cables: {2})
@@ -475,7 +484,6 @@ AI に渡す文をコピー		Copy text for AI
 フォルダを選んでインストール…		Choose folder and install…
 AI が読み込むフォルダを、プロジェクトの中から選びます。		Choose a folder inside the project that your AI reads.
 AI が読み込むフォルダを選ぶ（プロジェクトの中）		Choose the folder your AI reads (inside the project)
-AI に渡す文をコピーしました。AI との会話に貼り、続けて頼みたい配線を書きます：{0}		Copied the prompt for AI. Paste it into your conversation with the AI, then add the wiring you want: {0}
 # --- UI/CableConnectorDefinitionEditor.cs
 名前		Name
 メッシュ		Mesh
@@ -652,6 +660,10 @@ Tools > TokageWorks > Ports and Custom Connectors の「登録した端子」を
 クリックして置いた面から、まっすぐ出る向きにする。端子の付いた端は、端子が面に挿さる位置に置く		Leaves straight out from the surface you clicked. An end with a connector is placed where the connector plugs into the surface
 向き		Direction
 ケーブルが出ていく向き（ワールド座標）		Direction the cable leaves (world coordinates)
+逆向きに挿す（180°）		Plug in reversed (180°)
+差し込み口に 180 度逆に挿す。コードの出る側が反対になる。つなぐ先は回さないので、同じ口に挿すほかのケーブルは変わらない		Plug it into the socket turned 180°. The cord comes out of the other side. The port is not rotated, so other cables plugged into the same port do not change.
+Scene ビューの黄色い矢印の向きにコードが出ます。		The cord comes out along the yellow arrow in the Scene view.
+つないだ端の端子の向きは、つなぐ先の向き（+Y）で決まります。		On a connected end, the port's orientation (+Y) decides which way up the connector is.
 ケーブルの出る向き (度)		Cable exit direction (°)
 差し込み口を正面から見た向きです。Scene ビューの黄色い矢印の向きにケーブルが出ます。		The direction as seen facing the socket. The cable leaves along the yellow arrow in the Scene view. 
 Scene ビューの黄色い矢印の向きにケーブルが出ます。		The cable leaves along the yellow arrow in the Scene view. 

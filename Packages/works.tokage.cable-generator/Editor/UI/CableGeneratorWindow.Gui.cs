@@ -634,6 +634,27 @@ namespace TokageWorks
                     }
                 }
 
+                // 逆向きに挿す。つないだ AC アダプターの本体は、刃の向きがつなぐ先で決まるので、回転の代わりに 180 度逆にだけできる
+                if (session.CanReversePlug(isStart))
+                {
+                    EditorGUI.BeginChangeCheck();
+                    bool reversed = EditorGUILayout.ToggleLeft(
+                        new GUIContent(L.T("逆向きに挿す（180°）"), L.T("差し込み口に 180 度逆に挿す。コードの出る側が反対になる。つなぐ先は回さないので、同じ口に挿すほかのケーブルは変わらない")),
+                        session.PlugReversed(isStart));
+                    if (EditorGUI.EndChangeCheck())
+                    {
+                        session.SetPlugReversed(isStart, reversed);
+                        GUIUtility.ExitGUI();
+                    }
+                    CableGuiProbe.Mark(isStart ? "plugReverseStart" : "plugReverseEnd");
+                    EditorGUILayout.LabelField(" ", L.T("Scene ビューの黄色い矢印の向きにコードが出ます。"), EditorStyles.wordWrappedMiniLabel);
+                }
+                else if (linked && detailed && connector != CableConnectorType.None && !CableConnectorBuilder.IsLShaped(s.ResolvedConnector(isStart)))
+                {
+                    // つないだ端には回転の欄が無い。探した人に、向きが何で決まるかを出す
+                    EditorGUILayout.LabelField(" ", L.T("つないだ端の端子の向きは、つなぐ先の向き（+Y）で決まります。"), EditorStyles.wordWrappedMiniLabel);
+                }
+
                 // 回転。つなぐ先に従う端は、つなぐ先の上の向きで決まる。L字だけは丸いプラグなので、つないでも選べる
                 bool lShaped = CableConnectorBuilder.IsLShaped(s.ResolvedConnector(isStart));
                 // AC アダプターは刃があるので、つないだ端では、ケーブルの出る向きも差し込み口で決まる

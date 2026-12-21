@@ -423,6 +423,16 @@ namespace TokageWorks
         }
 
         /// <summary>
+        /// つなぐ先へ 180 度逆にも挿せて、逆に挿すと見た目が変わる端子か（「逆向きに挿す」を出す端子）。
+        /// AC アダプターの本体は、平行 2P の刃なので逆にも挿せ、コードの出る側が反対になる。
+        /// 平行 2P のプラグと USB-C も逆に挿せるが、形が 180 度回しても同じなので、押しても何も変わらない。出さない
+        /// </summary>
+        public static bool CanInsertReversed(CableConnectorType type)
+        {
+            return type == CableConnectorType.AcAdapter;
+        }
+
+        /// <summary>
         /// 差し込み口（上の向きが up）に挿したときの、端子の回転（度）。axis は端子の軸（端点へ入っていく向き）。
         /// ふつうの端子は、端子の上を差し込み口の上に合わせる。AC アダプターは、コードが差し込み口の下へ出るよう合わせる
         /// </summary>

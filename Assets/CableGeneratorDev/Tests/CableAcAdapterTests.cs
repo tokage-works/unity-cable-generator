@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace TokageWorks
@@ -11,6 +12,8 @@ namespace TokageWorks
     public class CableAcAdapterTests
     {
         private const CableConnectorType TYPE = CableConnectorType.AcAdapter;
+        private const string TEMP_FOLDER = "Assets/__CableAcAdapterTestTemp";
+        private const string BACKUP_FOLDER = "Temp/__CableAcAdapterBackupTest";
 
         private static CableData CreateData(Vector3 start, Vector3 end, float length)
         {
@@ -171,6 +174,164 @@ namespace TokageWorks
                 if (mesh != null) Object.DestroyImmediate(mesh);
                 Object.DestroyImmediate(data);
                 Object.DestroyImmediate(outlet);
+            }
+        }
+
+        [Test]
+        public void PluggedInReversed_CordLeavesUpward_WithoutTurningThePort()
+        {
+            // 壁のコンセント：手前（-Z）を向き、上はワールドの上
+            var outlet = new GameObject("Port_Wall [電源プラグ]");
+            outlet.transform.position = new Vector3(50f, 0.3f, 50f);
+            outlet.transform.rotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
+            Quaternion portRotation = outlet.transform.rotation;
+            CableData data = CreateData(outlet.transform.position, new Vector3(50.8f, 0.002f, 49.5f), 1.4f);
+            try
+            {
+                Assert.IsFalse(data.settings.startPlugReversed, "はじめは、ふつうの向き");
+                Assert.IsTrue(CableAutoRouter.ApplyTerminal(data, true, outlet.transform));
+                float normal = data.settings.startConnectorRoll;
+
+                data.settings.startPlugReversed = true;
+                Assert.IsTrue(data.settings.PlugReversed(true));
+                Assert.IsTrue(CableAutoRouter.ApplyTerminal(data, true, outlet.transform), "逆に挿すと、回転が変わる");
+                Assert.That(Mathf.Abs(Mathf.DeltaAngle(normal, data.settings.startConnectorRoll)), Is.EqualTo(180f).Within(0.01f));
+                Vector3 axis = -outlet.transform.forward;
+                Vector3 exit = CableConnectorBuilder.LExitDirection(axis, data.settings.startConnectorRoll);
+                Assert.That(Vector3.Angle(exit, Vector3.up), Is.LessThan(0.1f), "逆に挿すと、コードはコンセントの上へ出る");
+                Assert.IsFalse(CableAutoRouter.ApplyTerminal(data, true, outlet.transform), "合わせ直しても、逆向きのまま");
+                Assert.AreEqual(portRotation, outlet.transform.rotation, "つなぐ先は回さない（同じ口に挿すほかのプラグに効かない）");
+
+                // 形も、コードが本体の上から出る
+                string message;
+                Assert.IsTrue(CablePipeline.Generate(data, out message), message);
+                float arm = CableConnectorBuilder.GetLArmLength(TYPE, 1f, data.settings.WireRadius);
+                Vector3 corner = outlet.transform.position - axis * CableConnectorBuilder.GetSeatLength(TYPE, 1f, data.settings.WireRadius);
+                bool found = false;
+                foreach (Vector3 p in data.positions)
+                {
+                    Vector3 d = p - corner;
+                    float along = Vector3.Dot(d, Vector3.up);
+                    if (along > arm * 0.9f && (d - Vector3.up * along).magnitude < 0.002f) found = true;
+                }
+                Assert.IsTrue(found, "箱の上の線の上に、ケーブルの点がない");
+
+                // 戻すと、前の向き
+                data.settings.startPlugReversed = false;
+                Assert.IsTrue(CableAutoRouter.ApplyTerminal(data, true, outlet.transform));
+                Assert.That(Mathf.Abs(Mathf.DeltaAngle(normal, data.settings.startConnectorRoll)), Is.LessThan(0.01f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(data);
+                Object.DestroyImmediate(outlet);
+            }
+        }
+
+        [Test]
+        public void Reversed_OnlyForTheAdapter_AndClearedWhenTheConnectorChanges()
+        {
+            Assert.IsTrue(CableConnectorBuilder.CanInsertReversed(TYPE));
+            foreach (CableConnectorType other in System.Enum.GetValues(typeof(CableConnectorType)))
+            {
+                // 平行 2P と USB-C も逆に挿せるが、形が 180 度回しても同じなので、出さない
+                if (other != TYPE) Assert.IsFalse(CableConnectorBuilder.CanInsertReversed(other), other.ToString());
+            }
+
+            // 前の版で保存したケーブル（項目が無い）は、逆にしないまま
+            var old = JsonUtility.FromJson<CableSettings>("{\"startConnector\":27,\"startConnectorRoll\":180.0}");
+            Assert.IsFalse(old.startPlugReversed);
+            Assert.IsFalse(old.endPlugReversed);
+
+            var s = new CableSettings();
+            CablePresets.Find("ac-adapter-wall").Apply(s);
+            s.startPlugReversed = true;
+            Assert.AreEqual(CablePresets.TYPES.Length - 1, CablePresets.FindMatchingType(s), "逆に挿しても、プリセットは選ばれたまま");
+            s.Validate();
+            Assert.IsTrue(s.startPlugReversed, "AC アダプターのままなら残る");
+
+            // ほかの端子では効かない。値を直したら、ふつうの向きに戻す
+            CablePresets.Find("hdmi").Apply(s);
+            Assert.IsFalse(s.PlugReversed(true), "逆に挿せない端子では効かない");
+            s.Validate();
+            Assert.IsFalse(s.startPlugReversed, "端子を変えたら、ふつうの向きに戻す");
+
+            // 逆に挿せない端子では、つなぐ先の上に合わせたまま
+            var port = new GameObject("Port_Hdmi");
+            var data = ScriptableObject.CreateInstance<CableData>();
+            try
+            {
+                port.transform.rotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
+                data.settings.startConnector = CableConnectorType.Hdmi;
+                data.settings.startPlugReversed = true;
+                data.EnsureEndpoints(Vector3.zero, new Vector3(0.5f, 0f, -0.3f));
+                CableAutoRouter.ApplyTerminal(data, true, port.transform);
+                Assert.That(Mathf.DeltaAngle(CableConnectorBuilder.PortRoll(CableConnectorType.Hdmi, -port.transform.forward, port.transform.up), data.settings.startConnectorRoll), Is.EqualTo(0f).Within(0.01f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(data);
+                Object.DestroyImmediate(port);
+            }
+        }
+
+        [Test]
+        public void Script_PlugsTheAdapterInReversed_AndARebuildKeepsIt()
+        {
+            var root = new GameObject("__CableAcAdapterScriptRoot");
+            GameObject go = null;
+            try
+            {
+                CableBackup.RootFolder = BACKUP_FOLDER;
+                Transform outlet = new GameObject("Port_Outlet [電源プラグ]").transform;
+                outlet.SetParent(root.transform, false);
+                outlet.position = new Vector3(60f, 0.3f, 60f);
+                outlet.rotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
+                Transform device = new GameObject("Port_DC").transform;
+                device.SetParent(root.transform, false);
+                device.position = new Vector3(60.6f, 0.3f, 59.5f);
+                device.rotation = Quaternion.LookRotation(Vector3.left, Vector3.up);
+                var c = new CableConnection
+                {
+                    name = "TestReversedAdapter",
+                    fromPath = CableAutoRouter.GetPath(outlet),
+                    toPath = CableAutoRouter.GetPath(device),
+                    preset = "ac-adapter-wall",
+                    startPlugReversed = true,
+                    endPlugReversed = true,
+                };
+                string message;
+                go = CableAutoRouter.Connect(c, TEMP_FOLDER, root.transform, out message);
+                Assert.IsNotNull(go, message);
+                StringAssert.Contains("endPlugReversed", message, "DC プラグは逆にできないと知らせる");
+                CableData asset;
+                Assert.IsTrue(CableAssetBaker.TryFindAsset(go, out asset));
+                Assert.IsTrue(asset.settings.startPlugReversed);
+                Assert.IsFalse(asset.settings.endPlugReversed, "逆に挿せない端子には入れない");
+                Vector3 exit = CableConnectorBuilder.LExitDirection(-outlet.forward, asset.settings.startConnectorRoll);
+                Assert.That(Vector3.Angle(exit, Vector3.up), Is.LessThan(0.1f), "コードはコンセントの上へ出る");
+
+                CableInfo info = CableAutoRouter.Describe(go);
+                Assert.IsTrue(info.startPlugReversed);
+                Assert.IsFalse(info.endPlugReversed);
+                StringAssert.Contains(L.T("始点を逆向きに挿している"), info.line);
+
+                // 機材を動かして作り直しても、逆向きのまま
+                device.position += new Vector3(0.3f, 0f, -0.2f);
+                CableAutoRouter.Result rebuilt = CableAutoRouter.RegenerateReport(go, true);
+                Assert.AreEqual(CableAutoRouter.ResultKind.Rebuilt, rebuilt.kind, rebuilt.message);
+                Assert.IsTrue(CableAssetBaker.TryFindAsset(go, out asset));
+                Assert.IsTrue(asset.settings.startPlugReversed);
+                exit = CableConnectorBuilder.LExitDirection(-outlet.forward, asset.settings.startConnectorRoll);
+                Assert.That(Vector3.Angle(exit, Vector3.up), Is.LessThan(0.1f), "作り直しても、コードはコンセントの上へ出る");
+            }
+            finally
+            {
+                if (go != null) Object.DestroyImmediate(go);
+                Object.DestroyImmediate(root);
+                AssetDatabase.DeleteAsset(TEMP_FOLDER);
+                if (System.IO.Directory.Exists(BACKUP_FOLDER)) System.IO.Directory.Delete(BACKUP_FOLDER, true);
+                CableBackup.RootFolder = null;
             }
         }
 
