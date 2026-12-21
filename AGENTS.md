@@ -21,7 +21,7 @@ VRChat ワールド向けに、床や机に沿ったケーブルのメッシュ�
 
 - 前の版で保存したケーブル（`CableData`）は、更新後もそのまま開けて、形もマテリアルも変わらない。
 - 保存される enum（`CableConnectorType`、`CableColor` など）の番号を変えない。
-- 種類（`CablePresets.TYPES`）の並びを変えない（ウィンドウが番号で覚えている）。名前も変えない（スクリプトの `CableConnection.preset` が名前の先頭で呼ぶ）。新しい種類は最後に足し、英数字の `id` と分類（`category`）を定義に書く。
+- 種類（`CablePresets.TYPES`）の並びを変えない（ウィンドウが番号で覚えている）。名前も、`Editor/Text/en.tsv` の英語の名前も変えない（スクリプトの `CableConnection.preset` が、どちらの名前でも先頭で呼ぶ。英語の名前は `CableIdTests` が固定している）。新しい種類は最後に足し、英数字の `id` と分類（`category`）を定義に書く。
 - `CableConnection` の項目名を変えない。スクリプトで作ったケーブルを作り直すときは、作ったときの設定のまま、経路と長さだけを決め直す。
 
 ## 変更したら

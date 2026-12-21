@@ -2301,7 +2301,7 @@ svg .brace { fill: none; stroke: var(--fg); stroke-width: 1.5; }
 </tbody></table></div>
 <p>Collider の無い物では、次のことが起きます。</p>
 <ul>
-  <li>クリックが通り抜けて、奥にある Collider か、高さ 0 の平面（「仮の床」が ON ならその高さ）に点が置かれる。「面に垂直」も押せない。見えている物を通り抜けたときは、その物の名前と理由が出る。</li>
+  <li>クリックが通り抜けて、奥にある Collider か、高さ 0 の平面（「仮の床を使う」が ON なら、仮の床の高さ）に点が置かれる。「面に垂直」も押せない。見えている物を通り抜けたときは、その物の名前と理由が出る。</li>
   <li>留める点は、見えている物を通り抜けた奥には置かない。</li>
   <li>なじませると、ケーブルが突き抜けて下へ落ちる。すり抜けた物の名前が出る。</li>
 </ul>
@@ -2368,7 +2368,7 @@ Debug.Log(result);</code></pre>
 <tbody>
 <tr><td><code>name</code></td><td>ケーブルの名前</td></tr>
 <tr><td><code>fromPath</code>・<code>toPath</code></td><td>始点・終点のつなぐ先の階層パス</td></tr>
-<tr><td><code>preset</code></td><td>プリセットの名前（前方一致）か、英数字の名前（下の表。全体が同じもの）。「置き方: 余りを束ねて置いた」のように、置き方の名前も指定できる（古い名前「置き方: 余りを巻いて置いた」でも指定できる）。空なら既定の設定（直径 8 mm、硬さ 0.5）</td></tr>
+<tr><td><code>preset</code></td><td>プリセットの名前（前方一致）か、英数字の名前（下の表。全体が同じもの）。英語の画面に出る名前（<code>"Power cable (standard)"</code> など。前方一致で、大文字と小文字は区別しない）でもよい（画面の言語によらない）。「置き方: 余りを束ねて置いた」のように、置き方の名前も指定できる（古い名前「置き方: 余りを巻いて置いた」でも指定できる）。空なら既定の設定（直径 8 mm、硬さ 0.5）</td></tr>
 <tr><td><code>slack</code></td><td>たるみ（0.2 で 20 %）</td></tr>
 <tr><td><code>length</code></td><td>全長 (m)。入れると <code>slack</code> より優先する。経路や向き指定に足りないときは、足りる長さに引き上げる</td></tr>
 <tr><td><code>waypoints</code>・<code>waypointPinned</code></td><td>中間点（ワールド座標）。<code>waypointPinned</code> を true にすると固定点になる</td></tr>

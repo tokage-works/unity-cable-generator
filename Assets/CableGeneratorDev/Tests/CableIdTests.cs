@@ -83,6 +83,64 @@ namespace TokageWorks
             Assert.IsNull(CablePresets.Find("no-such-preset"));
         }
 
+        // プリセットの英語の名前（Editor/Text/en.tsv の訳）。上の PRESETS と同じ並び。
+        // スクリプトの CableConnection.preset は英語の名前でも呼ぶので、訳を変えるとスクリプトが動かなくなる
+        private static readonly string[] ENGLISH_NAMES =
+        {
+            "Power cable (standard)",
+            "Power cable (thick, stiff)",
+            "Mic and audio cable (XLR)",
+            "Thin cable (USB, RCA)",
+            "RCA cable (connectors on both ends)",
+            "USB cable (Type-A → Type-B)",
+            "XLR cable (female → male)",
+            "Phone cable (6.3mm both ends)",
+            "Equipment power cable (2-pin Type A → IEC C13)",
+            "Extension cord or reel (grounded 3-pin plug)",
+            "Mains feeder (C-type 30A, thick)",
+            "Thick multicore cable",
+            "HDMI cable (connectors on both ends)",
+            "USB Type-C cable (connectors on both ends)",
+            "LAN cable (RJ45 both ends)",
+            "Mini plug cable (3.5mm both ends)",
+            "Speaker cable (speakON both ends)",
+            "DMX cable (5-pin female → male)",
+            "BNC cable (coaxial, connectors on both ends)",
+            "Power extension cable (IEC C14 → C13)",
+            "AC adapter cord (DC plug)",
+            "VGA cable (D-sub 15-pin both ends)",
+            "DVI cable (DVI-D both ends)",
+            "Printer cable (D-sub 25 → Centronics 36)",
+            "Headphone coiled cord (mini plug)",
+            "Guitar coiled cord (phone)",
+            "AC adapter cord (right-angle DC plug)",
+            "AV cable (3-color RCA)",
+            "Lay style: Neat (gentle meander)",
+            "Lay style: Casual",
+            "Lay style: Excess bundled up",
+            "AC adapter (body plugs into the outlet)",
+        };
+
+        [Test]
+        public void Presets_AreFoundByTheirEnglishNames()
+        {
+            Assert.AreEqual(PRESETS.Length, ENGLISH_NAMES.Length);
+            for (int i = 0; i < ENGLISH_NAMES.Length; i++)
+            {
+                CablePresets.Preset p = CablePresets.ALL[i];
+                Assert.AreEqual(ENGLISH_NAMES[i], L.TranslationIn("en", p.name), "英語の名前が変わった（スクリプトで呼べなくなる）: " + p.id);
+                Assert.AreSame(p, CablePresets.Find(ENGLISH_NAMES[i]), "英語の名前で呼べる: " + p.id);
+                Assert.AreSame(p, CablePresets.Find(ENGLISH_NAMES[i].ToLowerInvariant()), "大文字と小文字は区別しない: " + p.id);
+            }
+            // 画面の言語が日本語でも、英語の名前で呼べる（テストは日本語で回っている）
+            Assert.AreEqual(L.JAPANESE, L.Current);
+            Assert.AreSame(CablePresets.FindById("power-standard"), CablePresets.Find("Power cable (s"), "英語の名前も先頭だけでよい");
+            Assert.AreSame(CablePresets.FindById("dc-adapter"), CablePresets.Find("AC adapter cord (DC plug)"), "全体が同じ名前を、続きのある名前より先に選ぶ");
+            Assert.AreSame(CablePresets.FindById("hdmi"), CablePresets.Find("hdmi cable"));
+            Assert.AreSame(CablePresets.FindById("xlr"), CablePresets.Find("XLR"), "日本語の名前を先に探す動きは変わらない");
+            Assert.IsNull(CablePresets.Find("Power cable (no such size)"));
+        }
+
         [Test]
         public void PortTags_HaveUniqueAsciiIds_AndTheIdWorksInTheName()
         {

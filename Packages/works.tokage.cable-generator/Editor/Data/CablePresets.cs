@@ -496,17 +496,43 @@ namespace TokageWorks
             return null;
         }
 
-        /// <summary>id（全体が同じ）か、名前の前方一致で探す。なければ null</summary>
+        /// <summary>
+        /// id（全体が同じ）か、名前の前方一致で探す。なければ null。
+        /// 名前は日本語の名前を先に探し、無ければ画面に出る訳の名前（英語の "Power cable (standard)" など。大文字と小文字は区別しない）で探す。
+        /// 訳の名前は、いまの画面の言語によらず探す
+        /// </summary>
         public static Preset Find(string namePrefix)
         {
             if (string.IsNullOrEmpty(namePrefix)) return null;
             Preset byId = FindById(namePrefix);
             if (byId != null) return byId;
             // 以前の名前（「巻いて置く」は、棒への巻きつけと紛らわしいので変えた）
-            if (OLD_GATHER_NAME.StartsWith(namePrefix, StringComparison.Ordinal) && namePrefix.Length > OLD_GATHER_COMMON) namePrefix = NEW_GATHER_NAME;
+            string japanese = namePrefix;
+            if (OLD_GATHER_NAME.StartsWith(japanese, StringComparison.Ordinal) && japanese.Length > OLD_GATHER_COMMON) japanese = NEW_GATHER_NAME;
             foreach (Preset p in ALL)
             {
-                if (p.name.StartsWith(namePrefix, StringComparison.Ordinal)) return p;
+                if (p.name.StartsWith(japanese, StringComparison.Ordinal)) return p;
+            }
+            return FindByTranslatedName(namePrefix);
+        }
+
+        // 訳の名前で探す。全体が同じものを先に探す（「AC adapter cord (DC plug)」が、後ろに続きのある名前より先に当たるように）
+        private static Preset FindByTranslatedName(string namePrefix)
+        {
+            string text = namePrefix.Trim();
+            if (text.Length == 0) return null;
+            foreach (string language in L.Available)
+            {
+                if (language == L.JAPANESE) continue;
+                Preset startsWith = null;
+                foreach (Preset p in ALL)
+                {
+                    string shown = L.TranslationIn(language, p.name);
+                    if (shown == null) continue;
+                    if (string.Equals(shown, text, StringComparison.OrdinalIgnoreCase)) return p;
+                    if (startsWith == null && shown.StartsWith(text, StringComparison.OrdinalIgnoreCase)) startsWith = p;
+                }
+                if (startsWith != null) return startsWith;
             }
             return null;
         }

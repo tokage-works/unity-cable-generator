@@ -1742,7 +1742,7 @@ Debug.Log(result);
 |---|---|
 | `name` | Name of the cable |
 | `fromPath`, `toPath` | Hierarchy paths of the start and end ports |
-| `preset` | The preset's alphanumeric name (table below; the whole name must match), or the start of its Japanese preset name (the English names shown in the window do not work here). You can also give a lay style, such as `gathered` ("Lay style: Excess bundled up"; its old Japanese name `置き方: 余りを巻いて置いた` also works). Empty gives the default settings (8 mm diameter, stiffness 0.5) |
+| `preset` | The preset's alphanumeric name (table below; the whole name must match), or the start of its name as shown in the window, in English (`"Power cable (standard)"`; upper and lower case are treated the same) or Japanese. English names work whatever language the window is set to. You can also give a lay style, such as `gathered` ("Lay style: Excess bundled up"; its old Japanese name `置き方: 余りを巻いて置いた` also works). Empty gives the default settings (8 mm diameter, stiffness 0.5) |
 | `slack` | Slack (0.2 means 20 %) |
 | `length` | Total length (m). When set, it takes priority over `slack`. If it is too short for the route or the end directions, it is raised to a length that is long enough |
 | `waypoints`, `waypointPinned` | Waypoints (world coordinates). Setting `waypointPinned` to true makes that waypoint a pinned point |

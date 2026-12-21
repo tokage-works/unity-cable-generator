@@ -159,6 +159,17 @@ namespace TokageWorks
             return text;
         }
 
+        /// <summary>
+        /// 決めた言語での訳を返す（いまの言語によらない）。文脈なしの訳だけを引く。日本語のとき、訳が無いときは null。
+        /// スクリプトが、画面に出る訳の名前（プリセットの英語の名前など）で呼んだときに使う
+        /// </summary>
+        internal static string TranslationIn(string language, string text)
+        {
+            if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(language) || language == JAPANESE || language == PSEUDO) return null;
+            Dictionary<string, string> table = TableOf(language);
+            return table != null && table.TryGetValue(text, out string found) ? found : null;
+        }
+
         /// <summary>設定を変えずに、いまの言語だけを変える（テストと、仮の言語での確認用）。null で元に戻す。保存はしない</summary>
         public static void SetOverride(string language)
         {
