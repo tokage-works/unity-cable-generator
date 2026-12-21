@@ -1051,7 +1051,8 @@ namespace TokageWorks
         private static void BuildSampleConnector()
         {
             CableConnectorDefinition definition = CableCustomizeWindow.CreateDefinition();
-            definition.displayName = "見本の端子";
+            // 英語のマニュアルの写真に日本語の名前が写らないよう、画面の言語に合わせる
+            definition.displayName = L.Current == L.JAPANESE ? "見本の端子" : "Sample connector";
             definition.mesh = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");
             definition.meshScale = 0.02f;
             definition.forwardAxis = CableConnectorAxis.PlusY;

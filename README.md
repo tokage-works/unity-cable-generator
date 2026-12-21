@@ -48,7 +48,7 @@ VRC Light Volumes や Mochie のシェーダーが入っていれば、それら
 
 自分の機材に差し込み口（つなぐ先）を作るとき、自分のメッシュを端子として登録するとき、Collider の無い机や機材にケーブル用の Collider をまとめて付けるときは、別のウィンドウ `Tools > TokageWorks > Ports and Custom Connectors` を使います。ケーブルを作るだけなら、開かなくてかまいません。
 
-くわしい説明は [マニュアル](Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.md) にあります。図の多い版は <https://tokage-works.github.io/unity-cable-generator/> で読めます。
+くわしい説明は [マニュアル](Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.md) にあります。図の多い版は <https://tokage-works.github.io/unity-cable-generator/> で読めます。英語のマニュアル（[English manual](Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.en.md)）もあります。
 
 ### 同梱の小物
 
@@ -93,7 +93,7 @@ Unity.exe -batchmode -projectPath . -runTests -testPlatform EditMode -testResult
 
 `pwsh tools/ux-probe.ps1 shot`（ほかに `click X Y` など）は、開いている Unity の画面を画像で返し、カーソルを動かさずに操作します。使い方を知らない AI エージェントに操作させて、迷う所を調べるのに使いました。命令の一覧はスクリプトの先頭にあります。
 
-マニュアルは md を直してから、`python tools/build-manual-html.py` で HTML を作り直します。HTML だけにある図は `tools/manual/figures.html` にあり、md の `<!-- fig:名前 -->` の所に入ります。部の区切り（`<!-- part: … -->`）、折りたたみ（`<details>`）、「1.1.0 で追加」の札（見出しの末尾の `<!-- new -->`）などの書き方は、スクリプトの冒頭にあります。行き先の無いページ内リンクは、ビルドの最後に警告が出ます。 ウィンドウの写真は、UxProbe で撮った画面から `python tools/manual/shots.py <撮った画像のフォルダ>` で切り出します。 `main` に入ったマニュアルの HTML は、`.github/workflows/pages.yml` が GitHub Pages に出します（リポジトリの Settings > Pages で、Source を「GitHub Actions」にしてあるとき）。
+マニュアルは日本語（`CableGenerator_Manual.md`）と英語（`.en.md`）の両方の md を直してから、`python tools/build-manual-html.py` で両方の HTML を作り直します。HTML だけにある図は `tools/manual/figures.html`（英語は `figures.en.html`）にあり、md の `<!-- fig:名前 -->` の所に入ります。部の区切り（`<!-- part: … -->`）、折りたたみ（`<details>`）、「1.1.0 で追加」の札（見出しの末尾の `<!-- new -->`）などの書き方は、スクリプトの冒頭にあります。行き先の無いページ内リンクは、ビルドの最後に警告が出ます。 ウィンドウの写真は、UxProbe で撮った画面から `python tools/manual/shots.py <撮った画像のフォルダ>` で切り出します（英語の画面は、後ろに `en` を付けると `Images~/en` に入ります）。 `main` に入ったマニュアルの HTML は、`.github/workflows/pages.yml` が GitHub Pages に出します（リポジトリの Settings > Pages で、Source を「GitHub Actions」にしてあるとき）。
 
 小物「AC アダプター」（`Props/AcAdapterBrick`）のメッシュとプレハブは、`Unity.exe -batchmode -quit -projectPath . -executeMethod TokageWorks.AcAdapterBrickBuilder.Build` で作り直します（形は `Assets/CableGeneratorDev/Demo/Editor/AcAdapterBrickBuilder.cs` に書いてあります。ほかの小物は Blender で作った fbx です）。
 

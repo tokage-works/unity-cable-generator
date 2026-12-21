@@ -8,7 +8,7 @@ A Unity editor tool that creates cables that lie along floors and desks and sag 
 
 After saving, only a MeshFilter and a MeshRenderer stay in the scene. No custom components or scripts are left behind, so the cables work in VRChat worlds as they are.
 
-The window and its log lines are in Japanese or English: choose with "Language / 言語" at the bottom of the window's first screen ("Auto" is English unless Unity itself is set to Japanese). The manual is in Japanese, so this page gives the Japanese button labels next to the English ones. To let an AI agent wire a scene by script, open the "AI Integration" dialog from the same screen or from `Tools > TokageWorks > Install AI Integration...` and press "Install" on the row for your agent ("Claude Code" or "Codex, Antigravity, Cursor"): it puts a short pointer file where the agent reads skills, inside this project only.
+The window and its log lines are in Japanese or English: choose with "Language / 言語" at the bottom of the window's first screen ("Auto" is English unless Unity itself is set to Japanese). The manual is in English and Japanese; this page gives the Japanese button labels next to the English ones. To let an AI agent wire a scene by script, open the "AI Integration" dialog from the same screen or from `Tools > TokageWorks > Install AI Integration...` and press "Install" on the row for your agent ("Claude Code" or "Codex, Antigravity, Cursor"): it puts a short pointer file where the agent reads skills, inside this project only.
 
 ## Requirements
 
@@ -53,7 +53,7 @@ Other buttons you will use often:
 | 棒に巻きつける / 棒を 2 か所クリックして追加 | Wrap around a pole: click the pole twice (where the wrap starts and ends) |
 | 区間 1, 区間 2, … | Rows of fastening points (Section 1, Section 2, …) in the Simple view: one row per straight run on one surface, with the name of the object it is fastened to, its count, a length field and × (remove that run) |
 | …にケーブル用の Collider を付ける | Shown when a click or the cable passes through an object without a collider: adds an EditorOnly "Cable Collider" child so cables can rest on it. Manage them in the "ケーブル用の Collider" tab of `Tools > TokageWorks > Ports and Custom Connectors` |
-| ほかのケーブルと束ねる / Scene でケーブルをクリック | "Bundle with another cable" fastens beside a saved cable that is fastened with tape or clips: click that cable, and this cable gets the same fastened points shifted sideways by the cable widths (for running several cables together down a desk leg or around an edge) |
+| ほかのケーブルと束ねる / Scene でケーブルをクリック | "Bundle cables" fastens beside a saved cable that is fastened with tape or clips: click that cable, and this cable gets the same fastened points shifted sideways by the cable widths (for running several cables together down a desk leg or around an edge) |
 | 色 | Color of the cable and connector bodies: black, white, gray, red, blue, yellow, green |
 | カール | Coiled cord, like headphone or guitar cables |
 | 3 本並び | Three cords side by side that split into yellow, white and red plugs at each end (AV cable) |
@@ -71,7 +71,7 @@ A second window, `Tools > TokageWorks > Ports and Custom Connectors`, is for thi
 | 名前 / 合う端子 | Rename a port, or set the connector that fits it. Cables already connected to the port stay connected |
 | 登録した端子 / ＋ 新しい端子を登録する | Custom connectors: register your own mesh as a connector, with a preview for aligning it |
 
-Details are in the [manual](Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.md) (Japanese, with pictures). A version with more figures is at <https://tokage-works.github.io/unity-cable-generator/>.
+Details are in the [manual](Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.en.md) (with pictures; [Japanese version](Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.md)). A version with more figures is at <https://tokage-works.github.io/unity-cable-generator/CableGenerator_Manual.en.html>.
 
 ### Bundled props
 
@@ -116,7 +116,7 @@ The demo video is recorded with `pwsh tools/record-demo.ps1 -Cut 4` (`-All` for 
 
 `pwsh tools/ux-probe.ps1 shot` (and other commands such as `click X Y`) returns an image of the open Unity window and operates it without moving the cursor. It was used to let an AI agent that did not know the tool operate it and find where people get lost. The commands are listed at the top of the script.
 
-Edit the manual in Markdown, then rebuild the HTML with `python tools/build-manual-html.py`. Figures that only the HTML has live in `tools/manual/figures.html` and go where the Markdown has `<!-- fig:name -->`. The Markdown conventions the build understands (parts with `<!-- part: … -->`, collapsible `<details>`, the "added in 1.1.0" badge with `<!-- new -->` at the end of a heading, and so on) are listed at the top of the script. The build warns about in-page links with no target. Window screenshots are cropped from UxProbe captures with `python tools/manual/shots.py <capture folder>`. When the manual HTML lands on `main`, `.github/workflows/pages.yml` publishes it to GitHub Pages (once Settings > Pages > Source is set to "GitHub Actions").
+Edit both manuals in Markdown (Japanese `CableGenerator_Manual.md` and English `.en.md`), then rebuild both HTML files with `python tools/build-manual-html.py`. Figures that only the HTML has live in `tools/manual/figures.html` (English: `figures.en.html`) and go where the Markdown has `<!-- fig:name -->`. The Markdown conventions the build understands (parts with `<!-- part: … -->`, collapsible `<details>`, the "added in 1.1.0" badge with `<!-- new -->` at the end of a heading, and so on) are listed at the top of the script. The build warns about in-page links with no target. Window screenshots are cropped from UxProbe captures with `python tools/manual/shots.py <capture folder>` (add `en` for English captures; they go to `Images~/en`). When the manual HTML lands on `main`, `.github/workflows/pages.yml` publishes it to GitHub Pages (once Settings > Pages > Source is set to "GitHub Actions").
 
 The mesh and prefab of the "AC アダプター" prop (`Props/AcAdapterBrick`) are rebuilt with `Unity.exe -batchmode -quit -projectPath . -executeMethod TokageWorks.AcAdapterBrickBuilder.Build` (the shape is written in `Assets/CableGeneratorDev/Demo/Editor/AcAdapterBrickBuilder.cs`; the other props are FBX files made in Blender).
 

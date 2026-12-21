@@ -28,7 +28,7 @@
 
 くわしい説明は [マニュアル](Manual/CableGenerator_Manual.md) にあります。同じ内容の `Manual/CableGenerator_Manual.html` は、ブラウザで開けます。
 
-画面とログは、日本語と英語で出せます（最初の画面のいちばん下の「言語 / Language」。マニュアルは日本語です）。
+画面とログは、日本語と英語で出せます（最初の画面のいちばん下の「言語 / Language」）。英語のマニュアルは `Manual/CableGenerator_Manual.en.html`（`.en.md`）です。
 
 スクリプトからも作れます（マニュアルの付録 D）。AI のエージェントに配線を頼むときは、最初の画面の「AI 連携」（メニューは `Tools > TokageWorks > Install AI Integration`）から、使っている AI（Claude Code、Codex・Antigravity・Cursor）にインストールすると、AI がガイド（`AI/SKILL.md`）を見つけられるようになります。
 

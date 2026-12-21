@@ -1,6 +1,6 @@
-# マニュアル（HTML）を GitHub Pages に出す。
+# マニュアル（HTML）を GitHub Pages に出す。日本語版（index.html と CableGenerator_Manual.html）と、英語版（CableGenerator_Manual.en.html）。
 # 使う前に、リポジトリの Settings > Pages > Build and deployment > Source を「GitHub Actions」にしておく。
-# 出る場所: https://tokage-works.github.io/unity-cable-generator/
+# 出る場所: https://tokage-works.github.io/unity-cable-generator/（日本語）、.../CableGenerator_Manual.en.html（英語）
 name: pages
 
 on:
@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - 'Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.html'
+      - 'Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.en.html'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -30,10 +31,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: マニュアルを index.html として置く
+      - name: マニュアルを index.html と、切り替えのリンクの行き先として置く
         run: |
           mkdir -p _site
           cp Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.html _site/index.html
+          cp Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.html _site/CableGenerator_Manual.html
+          if [ -f Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.en.html ]; then
+            cp Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.en.html _site/CableGenerator_Manual.en.html
+          fi
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

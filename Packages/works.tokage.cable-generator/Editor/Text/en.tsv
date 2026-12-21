@@ -327,7 +327,7 @@ AI 連携をアンインストールできませんでした: {0}		Could not uni
 置き換える		Replace
 やめる		Cancel
 「{0}」の横に {1:0.00} m 沿わせました。始点と終点の近くは沿わずに、それぞれの端へ向かいます。		Ran {1:0.00} m alongside "{0}". Near the start and end it leaves the other cable and heads to each end. 
-ほかのケーブルと束ねる		Bundle with another cable
+ほかのケーブルと束ねる		Bundle cables
 今ある中間点・留める点・巻きつけ（あわせて {0} 個）を消して、「{1}」の留めた所の横に留め直します。		This deletes the current waypoints, fastening points and wraps ({0} in total) and fastens again beside the fastenings of "{1}". 
 「{0}」の留めた所の横に、{1} か所で留めました。束ねるのは置くときだけで、あとで「{2}」を直しても、ついて来ません。要らない所は、その点を選んで消せます。		Fastened at {1} points beside the fastenings of "{0}". Bundling happens only when placing; if you edit "{2}" later, this cable does not follow. Select and delete any points you do not need. 
 {0}を「{1}」につなぎました。機材を動かしても、最初の画面で合わせ直せます（つながないときは「外す」）。		Connected {0} to "{1}". If you move the equipment, you can re-fit it from the first screen (use "Detach" if you do not want it connected). 
@@ -652,10 +652,10 @@ Tools > TokageWorks > Ports and Custom Connectors の「登録した端子」を
 クリックして置いた面から、まっすぐ出る向きにする。端子の付いた端は、端子が面に挿さる位置に置く		Leaves straight out from the surface you clicked. An end with a connector is placed where the connector plugs into the surface
 向き		Direction
 ケーブルが出ていく向き（ワールド座標）		Direction the cable leaves (world coordinates)
-ケーブルの出る向き (度)		Cable exit direction (deg)
+ケーブルの出る向き (度)		Cable exit direction (°)
 差し込み口を正面から見た向きです。Scene ビューの黄色い矢印の向きにケーブルが出ます。		The direction as seen facing the socket. The cable leaves along the yellow arrow in the Scene view. 
 Scene ビューの黄色い矢印の向きにケーブルが出ます。		The cable leaves along the yellow arrow in the Scene view. 
-端子の回転 (度)		Connector rotation (deg)
+端子の回転 (度)		Connector rotation (°)
 端子を\n変える		Change\nconnector
 この端の端子を {0} にする		Set this end's connector to {0}
 下		Down
@@ -737,7 +737,7 @@ Scene ビューで回した向きをやめて、前後の点から決める向�
 0: 等間隔のきれいな螺旋 / 大きいほど、巻きの間隔が不ぞろいになり、ところどころ棒から少し浮く		0: a neat, evenly spaced spiral / Larger values make the spacing between turns uneven and lift the cable slightly off the pole in places
 棒の半径 (mm)		Pole radius (mm)
 クリックした所から測った値。巻きが棒にめり込む・浮くときに直す		Measured from where you clicked. Adjust it when the wrap sinks into the pole or floats off it
-巻き始めの角度 (度)		Wrap start angle (deg)
+巻き始めの角度 (度)		Wrap start angle (°)
 棒のまわりの、どの角度から巻き始めるか		The angle around the pole where the wrap starts
 3　置き方		3  Lay style
 {0}。蛇行・ループ・巻き癖・広がる範囲をまとめて変える		{0}. Changes meander, loops, curl and spread range together
@@ -768,7 +768,7 @@ Scene ビューで回した向きをやめて、前後の点から決める向�
 線の円周の分割数		Wire radial segments
 円周の分割数		Radial segments
 間引きの許容ずれ (m)		Simplify tolerance (m)
-折れの上限 (度)		Max bend (deg)
+折れの上限 (度)		Max bend (°)
 サンプル間隔 (m)		Sample spacing (m)
 実際に使う間隔は {0:0.0} mm です（折れの上限を使うため）。		The spacing actually used is {0:0.0} mm (because the max bend is applied). 
 分かれる長さ (m)		Split length (m)

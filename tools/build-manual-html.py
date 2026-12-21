@@ -1,12 +1,19 @@
 """マニュアルの md から HTML を作る。
 
 使い方：python tools/build-manual-html.py [入力の md] [-o 出力の html]
-  引数なしのとき
+  引数なしのとき、日本語版と英語版（あれば）の両方を作る
     入力：Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.md
     出力：Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.html（画像は埋め込む）
+    入力：Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.en.md（英語版。無ければ飛ばす）
+    出力：Packages/works.tokage.cable-generator/Manual/CableGenerator_Manual.en.html
+  md を指定したときは、その 1 つだけを作る（出力は、既定で同じ場所に同じ名前の .html）
+  言葉は、入力の md の名前で決まる。「.en.md」で終われば英語、ほかは日本語
   ほかに読むもの
-    tools/manual/template.html（ページの骨組みと CSS と JS。{{title}} {{toc}} {{body}} に入れる）
+    tools/manual/template.html（ページの骨組みと CSS と JS。{{title}} {{toc}} {{body}} に入れる。
+                                画面に出る文は、下の STRINGS の表から入る）
     tools/manual/figures.html（HTML だけに入れる図。md の <!-- fig:名前 --> の所に入る）
+    tools/manual/figures.en.html（英語版の図。同じ形式。無ければ figures.html で代える）
+  日本語版と英語版の md が並んでいれば、上の帯に、もう一方への切り替えのリンクを出す
   画像は、入力の md のあるフォルダから探し、無ければマニュアルのフォルダから探す。
 
 md の書き方の決まり（このマニュアルで使う分だけを扱う）：
@@ -17,6 +24,7 @@ md の書き方の決まり（このマニュアルで使う分だけを扱う�
                                        折りたたみ。中身はふつうの md
   - <!-- tasks --> 〜 <!-- /tasks -->  中の箇条書き「- [やりたいこと](#リンク先)：説明」をカードにする
   - > **注意** …、> **ヒント** …      知らせの囲み（メモ・補足・警告も）。ほかの > は引用
+                                       英語版は > **Tip** …（Tip・Note・Caution・Warning）
   - 字下げした「- 」は入れ子の箇条書き。箇条書きの下の字下げした段落・画像は、その項目の続き
   - <!-- fig:名前 -->                  HTML では figures.html の図を入れる。md では見えない
   - <!-- md --> 〜 <!-- /md -->        md だけに出す。HTML では飛ばす
@@ -24,6 +32,8 @@ md の書き方の決まり（このマニュアルで使う分だけを扱う�
   - 画像だけの行は図、画像だけの表は図を横に並べる（見出しの行が図の説明になる）
   - 区切りの行（|---|）が無い表は、すぐ前の表の続きとしてつなげる（前に表が無ければ、見出しなしの表）
   - 見出しが「色」で始まる表で、1 列目が点の色の名前（緑・赤・橙・黄・青・桃・薄緑）だけなら、色の丸を付ける
+    英語版は見出しが「Color」、名前は Green・Red・Orange・Yellow・Blue・Pink・Light green
+  - 部の名前：日本語版は「第 1 部　はじめる」、英語版は「Part 1: Getting started」
 
 見出しの id は GitHub と同じ（md の (#…) のリンクがそのまま効く）。
 行き先の無い #… のリンクは、最後に一覧で警告する。
@@ -31,6 +41,7 @@ md の書き方の決まり（このマニュアルで使う分だけを扱う�
 import argparse
 import base64
 import html
+import json
 import os
 import re
 import struct
@@ -41,17 +52,72 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANUAL = os.path.join(ROOT, 'Packages', 'works.tokage.cable-generator', 'Manual')
 MD_PATH = os.path.join(MANUAL, 'CableGenerator_Manual.md')
 HTML_PATH = os.path.join(MANUAL, 'CableGenerator_Manual.html')
+MD_PATH_EN = os.path.join(MANUAL, 'CableGenerator_Manual.en.md')
+HTML_PATH_EN = os.path.join(MANUAL, 'CableGenerator_Manual.en.html')
 TEMPLATE = os.path.join(ROOT, 'tools', 'manual', 'template.html')
 FIGURES = os.path.join(ROOT, 'tools', 'manual', 'figures.html')
+FIGURES_EN = os.path.join(ROOT, 'tools', 'manual', 'figures.en.html')
 
 MIME = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml'}
 
 # <!-- new --> の札に出す版
 NEW_VERSION = '1.1.0'
-# 知らせの囲み：はじめの太字 → 種類
-CALLOUTS = {'注意': 'warn', '警告': 'warn', 'ヒント': 'tip', 'メモ': 'note', '補足': 'note'}
-# Scene ビューの点の色の名前 → CSS のクラス（CableSceneHandles.cs の色と合わせる）
-POINT_COLORS = {'緑': 'start', '赤': 'end', '橙': 'fasten', '黄': 'pinned', '青': 'guide', '桃': 'wrap', '薄緑': 'follow'}
+# ページに出る言葉の表（言語 → 表）。入力の md の名前で言語を決める（.en.md は英語）
+STRINGS = {
+    'ja': {
+        # 知らせの囲み：はじめの太字 → 種類
+        'callouts': {'注意': 'warn', '警告': 'warn', 'ヒント': 'tip', 'メモ': 'note', '補足': 'note'},
+        # Scene ビューの点の色の名前 → CSS のクラス（CableSceneHandles.cs の色と合わせる）
+        'point_colors': {'緑': 'start', '赤': 'end', '橙': 'fasten', '黄': 'pinned', '青': 'guide', '桃': 'wrap', '薄緑': 'follow'},
+        'color_head': '色',
+        'part_re': r'^(第\s*\S+?\s*部)[\s　]*(.*)$',
+        'summary': 'くわしく',
+        'new_badge': '%s で追加',
+        'new_mark': '新',
+        'new_title': '%s で追加',
+        'prev': '前の章',
+        'next': '次の章',
+        'nav_label': '前後の章',
+        'title': 'マニュアル',
+        'switch': ('English', 'en'),  # もう一方の言語へのリンクの字と lang
+        # template.html に入る文
+        'ui': {
+            'skip': '本文へ', 'toc': '目次', 'crumb': 'いま読んでいる所', 'search': '検索',
+            'search_label': 'マニュアルの中を検索', 'search_placeholder': '検索（/ キー）',
+            'results': '検索の結果', 'top_label': '上へ戻る', 'top': '上へ', 'close': '閉じる',
+            'more_open': '「くわしく」をすべて開く', 'more_close': '「くわしく」をすべて閉じる',
+            'none': '「{q}」は見つかりませんでした。短い言葉で試してください。',
+            'limited': '{n} か所のうち、はじめの {m} か所を出しています。言葉を足すと絞れます。',
+            'found': '{n} か所に見つかりました。上下キーで選べます。',
+        },
+    },
+    'en': {
+        'callouts': {'Caution': 'warn', 'Warning': 'warn', 'Tip': 'tip', 'Note': 'note'},
+        'point_colors': {'Green': 'start', 'Red': 'end', 'Orange': 'fasten', 'Yellow': 'pinned', 'Blue': 'guide', 'Pink': 'wrap', 'Light green': 'follow'},
+        'color_head': 'Color',
+        'part_re': r'^(Part\s+\d+)\s*:\s*(.*)$',
+        'summary': 'More',
+        'new_badge': 'New in %s',
+        'new_mark': 'New',
+        'new_title': 'New in %s',
+        'prev': 'Previous chapter',
+        'next': 'Next chapter',
+        'nav_label': 'Previous and next chapters',
+        'title': 'Manual',
+        'switch': ('日本語', 'ja'),
+        'ui': {
+            'skip': 'Skip to content', 'toc': 'Contents', 'crumb': 'Current section', 'search': 'Search',
+            'search_label': 'Search this manual', 'search_placeholder': 'Search (press /)',
+            'results': 'Search results', 'top_label': 'Back to top', 'top': 'Top', 'close': 'Close',
+            'more_open': 'Open all "More"', 'more_close': 'Close all "More"',
+            'none': 'No results for "{q}". Try a shorter word.',
+            'limited': 'Showing the first {m} of {n} matches. Add a word to narrow them down.',
+            'found': 'Found in {n} places. Use the up and down keys to choose.',
+        },
+    },
+}
+# いま作っているページの言語の表（build が決める）
+L = STRINGS['ja']
 
 # 画像を探すフォルダ（入力の md のフォルダ、マニュアルのフォルダの順）
 image_dirs = [MANUAL]
@@ -173,7 +239,8 @@ def render_table(head, body):
             m = IMAGE_ONLY.match(c)
             figs.append(figure(m.group(2), m.group(1), h))
         return '<div class="%s">\n%s\n</div>' % (cls, '\n'.join(figs))
-    dots = bool(head) and head[0] == '色' and bool(body) and all(r and r[0] in POINT_COLORS for r in body)
+    colors = L['point_colors']
+    dots = bool(head) and head[0] == L['color_head'] and bool(body) and all(r and r[0] in colors for r in body)
     out = ['<div class="table-wrap"><table>']
     if head:
         out.append('<thead><tr>%s</tr></thead>' % ''.join('<th>%s</th>' % inline(h) for h in head))
@@ -181,14 +248,20 @@ def render_table(head, body):
     for r in body:
         tds = ['<td>%s</td>' % inline(c) for c in r]
         if dots:
-            tds[0] = '<td class="nowrap"><span class="dot %s"></span>%s</td>' % (POINT_COLORS[r[0]], inline(r[0]))
+            tds[0] = '<td class="nowrap"><span class="dot %s"></span>%s</td>' % (colors[r[0]], inline(r[0]))
         out.append('<tr>%s</tr>' % ''.join(tds))
     out.append('</tbody></table></div>')
     return '\n'.join(out)
 
 
-def load_figures():
-    text = open(FIGURES, encoding='utf-8').read()
+def load_figures(lang):
+    path = FIGURES
+    if lang == 'en':
+        if os.path.exists(FIGURES_EN):
+            path = FIGURES_EN
+        else:
+            print('注意：figures.en.html が無いので、日本語の図を使いました')
+    text = open(path, encoding='utf-8').read()
     figs = {}
     for m in re.finditer(r'<!-- fragment:(\w+) -->\n(.*?)\n<!-- /fragment -->', text, re.S):
         figs[m.group(1)] = re.sub(r'\{\{img:([^}]+)\}\}', lambda x: data_uri('Images~/' + x.group(1)), m.group(2))
@@ -202,7 +275,7 @@ def dedent(lines):
 
 
 def new_badge(version):
-    return ' <span class="new">%s で追加</span>' % html.escape(version)
+    return ' <span class="new">%s</span>' % (L['new_badge'] % html.escape(version))
 
 
 class Builder:
@@ -230,7 +303,7 @@ class Builder:
         return title[:m.start()], m.group(1) or NEW_VERSION
 
     def start_part(self, text):
-        m = re.match(r'^(第\s*\S+?\s*部)[\s　]*(.*)$', text)
+        m = re.match(L['part_re'], text)
         no, name = (m.group(1), m.group(2)) if m else ('', text)
         part = {'title': text, 'no': no, 'name': name, 'id': 'part-%d' % (len([p for p in self.parts if p['title']]) + 1), 'chapters': []}
         self.parts.append(part)
@@ -337,7 +410,7 @@ class Builder:
                 if j >= len(lines):
                     sys.exit('<details> が閉じていません')
                 inner = lines[i + 1:j]
-                summary = 'くわしく'
+                summary = L['summary']
                 for k, l in enumerate(inner):
                     if not l.strip():
                         continue
@@ -519,11 +592,11 @@ class Builder:
     def quote(self, inner):
         first = next((k for k, l in enumerate(inner) if l.strip()), None)
         if first is not None:
-            m = re.match(r'^\*\*(%s)\*\*[：:]?\s*(.*)$' % '|'.join(CALLOUTS), inner[first].strip())
+            m = re.match(r'^\*\*(%s)\*\*[：:]?\s*(.*)$' % '|'.join(L['callouts']), inner[first].strip())
             if m:
                 rest = ([m.group(2)] if m.group(2) else []) + inner[first + 1:]
                 return '<div class="callout %s" role="note">\n<p class="callout-label">%s</p>\n%s\n</div>' % (
-                    CALLOUTS[m.group(1)], m.group(1), '\n'.join(self.blocks(rest)))
+                    L['callouts'][m.group(1)], m.group(1), '\n'.join(self.blocks(rest)))
         return '<blockquote>\n%s\n</blockquote>' % '\n'.join(self.blocks(inner))
 
     def tasks(self, lines):
@@ -545,7 +618,7 @@ class Builder:
         chapters = [c for p in self.parts for c in p['chapters']]
         body = []
         state = 'none'  # none → header → front → chapter
-        title = 'マニュアル'
+        title = L['title']
 
         def close():
             if state == 'header':
@@ -595,15 +668,15 @@ class Builder:
         links = []
         if k > 0:
             p = chapters[k - 1]
-            links.append('<a class="prev" href="#%s"><span>前の章</span>%s</a>' % (p['id'], html.escape(plain(p['title']))))
+            links.append('<a class="prev" href="#%s"><span>%s</span>%s</a>' % (p['id'], L['prev'], html.escape(plain(p['title']))))
         if k + 1 < len(chapters):
             n = chapters[k + 1]
-            links.append('<a class="next" href="#%s"><span>次の章</span>%s</a>' % (n['id'], html.escape(plain(n['title']))))
-        return '<nav class="ch-nav" aria-label="前後の章">%s</nav>' % ''.join(links)
+            links.append('<a class="next" href="#%s"><span>%s</span>%s</a>' % (n['id'], L['next'], html.escape(plain(n['title']))))
+        return '<nav class="ch-nav" aria-label="%s">%s</nav>' % (html.escape(L['nav_label']), ''.join(links))
 
     def toc(self):
         out = []
-        mark = lambda new: ' <span class="new-mark" title="%s で追加">新</span>' % html.escape(new) if new else ''
+        mark = lambda new: ' <span class="new-mark" title="%s">%s</span>' % (html.escape(L['new_title'] % new), L['new_mark']) if new else ''
         for anchor, label in self.front_links:
             out.append('  <div class="toc-front"><a href="#%s">%s</a></div>' % (anchor, label))
         for p in self.parts:
@@ -640,16 +713,41 @@ def check_links(page):
     return missing
 
 
+def language(md_path):
+    """入力の md の名前から言語を決める（.en.md は英語）"""
+    return 'en' if md_path.lower().endswith('.en.md') else 'ja'
+
+
+def lang_link(md_path, lang):
+    """もう一方の言語のページへのリンク（その md が並んでいるときだけ）"""
+    base = os.path.basename(md_path)
+    if lang == 'en':
+        other = base[:-len('.en.md')] + '.md'
+    else:
+        other = os.path.splitext(base)[0] + '.en.md'
+    if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(md_path)), other)):
+        return ''
+    label, code = L['switch']
+    href = html.escape(os.path.splitext(other)[0] + '.html')
+    return '    <a class="btn lang-link" href="%s" lang="%s" hreflang="%s">%s</a>\n' % (href, code, code, label)
+
+
 def build(md_path, html_path):
-    image_dirs.insert(0, os.path.dirname(os.path.abspath(md_path)))
+    global L
+    lang = language(md_path)
+    L = STRINGS[lang]
+    image_dirs[:] = [os.path.dirname(os.path.abspath(md_path)), MANUAL]
     lines = open(md_path, encoding='utf-8').read().replace('\r\n', '\n').split('\n')
-    b = Builder(load_figures())
+    b = Builder(load_figures(lang))
     items = b.blocks(lines, top=True)
     title, body = b.assemble(items)
     unused = set(b.figs) - b.used
     if unused:
         print('使っていない図：' + ', '.join(sorted(unused)))
     page = open(TEMPLATE, encoding='utf-8').read()
+    page = page.replace('{{lang}}', lang).replace('{{langlink}}', lang_link(md_path, lang))
+    page = re.sub(r'\{\{ui\.(\w+)\}\}', lambda m: html.escape(L['ui'][m.group(1)]), page)
+    page = page.replace('{{text}}', json.dumps(L['ui'], ensure_ascii=False).replace('</', '<\\/'))
     page = page.replace('{{title}}', html.escape(title)).replace('{{toc}}', b.toc()).replace('{{body}}', body)
     with open(html_path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(page)
@@ -671,8 +769,14 @@ if __name__ == '__main__':
         if hasattr(stream, 'reconfigure'):
             stream.reconfigure(errors='replace')  # 端末の文字コードに無い字で止まらないように
     ap = argparse.ArgumentParser(description='マニュアルの md から HTML を作る')
-    ap.add_argument('md', nargs='?', default=MD_PATH, help='入力の md（省くと、パッケージのマニュアル）')
+    ap.add_argument('md', nargs='?', default=None, help='入力の md（省くと、パッケージのマニュアルの日本語版と英語版）')
     ap.add_argument('-o', '--out', default=None, help='出力の html（省くと、入力と同じ場所に同じ名前の .html）')
     args = ap.parse_args()
-    out = args.out or (HTML_PATH if args.md == MD_PATH else os.path.splitext(args.md)[0] + '.html')
-    build(args.md, out)
+    if args.md is None:
+        if args.out:
+            sys.exit('-o は、入力の md といっしょに指定してください')
+        build(MD_PATH, HTML_PATH)
+        if os.path.exists(MD_PATH_EN):
+            build(MD_PATH_EN, HTML_PATH_EN)
+    else:
+        build(args.md, args.out or os.path.splitext(args.md)[0] + '.html')

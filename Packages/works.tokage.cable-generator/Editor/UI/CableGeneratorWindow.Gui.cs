@@ -475,7 +475,10 @@ namespace TokageWorks
                             : exists
                                 ? new GUIContent(L.T("置き直す"), L.T("Scene ビューでクリックして、この端を置き直す"))
                                 : new GUIContent(L.T("Scene でクリックして置く"), L.T("押してから、Scene ビューで置きたい所をクリックする"));
-                        ModeToggle(place, placeMode, true, GUILayout.Width(exists && handles.mode != placeMode ? 64f : 170f));
+                        // 英語では文が長く、「Waiting for click (Esc to cancel)」が切れていた。日本語以外は文の幅まで広げる
+                        float placeWidth = exists && handles.mode != placeMode ? 64f : 170f;
+                        if (L.Current != L.JAPANESE) placeWidth = Mathf.Max(placeWidth, GUI.skin.button.CalcSize(place).x + 4f);
+                        ModeToggle(place, placeMode, true, GUILayout.Width(placeWidth));
                     }
                 }
                 if (folded) return;
@@ -769,10 +772,11 @@ namespace TokageWorks
                 CableGuiProbe.Mark("fastentype");
                 bool typeChanged = EditorGUI.EndChangeCheck();
                 float oldLabel = EditorGUIUtility.labelWidth;
-                EditorGUIUtility.labelWidth = 62f;
+                // ラベルの幅は文に合わせる（英語では「Spacing (cm)」「Count」が切れていた）
+                var intervalLabel = new GUIContent(L.T("間隔 (cm)"), L.T("留める点と点の間隔。離れた 2 点をクリックすると、間をこの間隔で自動的に留める。置いたあとに変えると、まっすぐ留めた所を、この間隔で留め直す。0 にすると、クリックした所だけを留める"));
+                EditorGUIUtility.labelWidth = Mathf.Max(62f, EditorStyles.label.CalcSize(intervalLabel).x + 4f);
                 EditorGUI.BeginChangeCheck();
-                float cm = EditorGUILayout.DelayedFloatField(new GUIContent(L.T("間隔 (cm)"), L.T("留める点と点の間隔。離れた 2 点をクリックすると、間をこの間隔で自動的に留める。置いたあとに変えると、まっすぐ留めた所を、この間隔で留め直す。0 にすると、クリックした所だけを留める")),
-                    fastenInterval * 100f);
+                float cm = EditorGUILayout.DelayedFloatField(intervalLabel, fastenInterval * 100f, GUILayout.MinWidth(EditorGUIUtility.labelWidth + 36f));
                 bool intervalChanged = EditorGUI.EndChangeCheck();
                 CableGuiProbe.Mark("fasteninterval");
                 int wantedCount = 0;
@@ -781,9 +785,10 @@ namespace TokageWorks
                 if (hasAny)
                 {
                     int countNow = session.FastenCount;
-                    EditorGUIUtility.labelWidth = 24f;
+                    var countLabel = new GUIContent(L.T("数"), L.T("留める点の数。入れた数にいちばん近くなるように、間隔を決め直す（両端と角の留める点は残るので、それより少なくはならない）"));
+                    EditorGUIUtility.labelWidth = Mathf.Max(24f, EditorStyles.label.CalcSize(countLabel).x + 4f);
                     EditorGUI.BeginChangeCheck();
-                    int wanted = EditorGUILayout.DelayedIntField(new GUIContent(L.T("数"), L.T("留める点の数。入れた数にいちばん近くなるように、間隔を決め直す（両端と角の留める点は残るので、それより少なくはならない）")), countNow, GUILayout.Width(70f));
+                    int wanted = EditorGUILayout.DelayedIntField(countLabel, countNow, GUILayout.Width(EditorGUIUtility.labelWidth + 36f));
                     if (EditorGUI.EndChangeCheck() && wanted != countNow)
                     {
                         wantedCount = Mathf.Max(wanted, 1);
@@ -1318,7 +1323,9 @@ namespace TokageWorks
             }
             else
             {
-                EditorGUILayout.LabelField(string.IsNullOrEmpty(status) ? " " : status, EditorStyles.wordWrappedMiniLabel, GUILayout.MinHeight(STATUS_ROW_HEIGHT));
+                // 高さの下限は外の枠に付ける。文に MinHeight を付けると、折り返した 2 行目が出ずに切れる（留めたときの案内が「留めた間が重」で切れていた）
+                using (new EditorGUILayout.VerticalScope(GUILayout.MinHeight(STATUS_ROW_HEIGHT)))
+                    EditorGUILayout.LabelField(string.IsNullOrEmpty(status) ? " " : status, EditorStyles.wordWrappedMiniLabel);
             }
             if (handles.mode == CableSceneHandles.Mode.Grab) DrawGrabTools();
             using (new EditorGUILayout.HorizontalScope())

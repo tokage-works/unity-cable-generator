@@ -29,7 +29,7 @@ VRChat ワールド向けに、床や机に沿ったケーブルのメッシュ�
 - テストを `Assets/CableGeneratorDev/Tests` に足し、EditMode をバッチモードで回す。テストが 0 件のときや回せなかったときは、成功と扱わない。
   - `"C:/Program Files/Unity/Hub/Editor/2022.3.22f1/Editor/Unity.exe" -batchmode -projectPath <このフォルダ> -runTests -testPlatform EditMode -testResults <xml> -logFile <log>`
   - このプロジェクトを Unity で開いていると回せない。ほかのプロジェクトの Unity は開いていてよい。
-- マニュアルは `Manual/CableGenerator_Manual.md` を直し、`python tools/build-manual-html.py` で `.html` を作り直す（HTML は手で直さない）。画像は `Manual/Images~`、HTML だけの図は `tools/manual/figures.html`。
+- マニュアルは日本語（`Manual/CableGenerator_Manual.md`）と英語（`CableGenerator_Manual.en.md`）の両方を直し、`python tools/build-manual-html.py` で両方の `.html` を作り直す（HTML は手で直さない）。見出しの並びと、画面の名前（英語は `Editor/Text/en.tsv` の訳）は `CableManualTests` が確かめる。画像は `Manual/Images~`（英語の画面の写真は `Images~/en`、`python tools/manual/shots.py <撮った画像のフォルダ> en` で切り出す）、HTML だけの図は `tools/manual/figures.html` と `figures.en.html`。
 - 画面やログに出す文は、日本語のまま `L.T("文")` か `L.F("{0} 本", 数)` で包む（`$"…"` や `+` でつながない）。メソッドの外に作り置く名前は `L.N("文")` で印を付け、出す所で `L.T` を通す。保存するデータや比較に使う名前は訳さない。成否は文の中の言葉で判断せず、型（`CableAutoRouter.Result` など）で返す。
 - 生成される形や公開している型をわざと変えたときは、`CABLE_GOLDEN_RECORD=1` を付けてテストを回し、`Tests/Golden` を記録し直す（差分を見て、意図した変更だけか確かめる）。
 - 操作（データの書き換え）は、画面のコード（`UI`）に書かず、`CableEditSession`（ウィンドウの操作）か `CableSceneEdits`（Scene ビューの操作）に足して、画面からはそれを呼ぶ。Undo の記録もそこで行い、テストから直接呼んで確かめる。画面の判断（ボタンを押せるか、出す文、長さの集計）も画面のコードに書かず、`CableEditSession.Screen.cs` に足す。Undo の名前や戻る範囲をわざと変えたときは、`Tests/Golden/undo.txt` を記録し直す。

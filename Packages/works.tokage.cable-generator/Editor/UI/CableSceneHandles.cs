@@ -566,6 +566,8 @@ namespace TokageWorks
             return L.F("クリックで{0}を置く{1}（Esc で終了）", what, side);
         }
 
+        private static GUIStyle hintStyle;
+
         private void DrawHint(SceneView view, CableData data)
         {
             string text = null;
@@ -595,9 +597,14 @@ namespace TokageWorks
             else notice = null;
             Handles.BeginGUI();
             var content = new GUIContent("Cable: " + text);
-            float width = Mathf.Max(380f, GUI.skin.label.CalcSize(content).x + 16f);
-            GUILayout.BeginArea(new Rect(50f, 8f, width, 24f), EditorStyles.helpBox);
-            GUILayout.Label(content);
+            // Scene ビューの幅で折り返す（英語では文が長く、右上の向きの図の下へはみ出して切れていた）
+            if (hintStyle == null) hintStyle = new GUIStyle(GUI.skin.label) { wordWrap = true };
+            RectOffset pad = EditorStyles.helpBox.padding;
+            float maxWidth = Mathf.Max(380f, view.position.width - 50f - 130f);
+            float width = Mathf.Clamp(GUI.skin.label.CalcSize(content).x + 16f, 380f, maxWidth);
+            float height = Mathf.Max(24f, hintStyle.CalcHeight(content, width - pad.horizontal) + pad.vertical);
+            GUILayout.BeginArea(new Rect(50f, 8f, width, height), EditorStyles.helpBox);
+            GUILayout.Label(content, hintStyle);
             GUILayout.EndArea();
             Handles.EndGUI();
             // 出しているあいだは描き直して、時間が来たら元の案内に戻す
