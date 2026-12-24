@@ -242,7 +242,7 @@ The numbers in the panel headings ("1 Preset" to "4 Finish") are the order of th
 |---|---|
 | ![The first screen](Images~/en/win_home.png) | ![The editing screen](Images~/en/win_edit.png) |
 
-- **The first screen** (when you are not editing anything): shows "+ New cable" and the "Cables in scene" list. Click a name in the list to select that cable in the Scene, and press "Edit" to open it. It also shows "Re-fit misaligned cables" ([Chapter 8](#re-fit-after-moving-equipment)), "Material" ([Appendix C](#c-material-types-and-shaders)), "Place props" ([Chapter 8](#try-it-with-the-bundled-props)) and "Revert" for the last save ([Chapter 5](#revert-the-last-save)).
+- **The first screen** (when you are not editing anything): shows "+ New cable" and the "Cables in scene" list. Click a name in the list to select that cable in the Scene, and press "Edit" to open it. Hover over a name to see its preset and the connectors on both ends. It also shows "Re-fit misaligned cables" ([Chapter 8](#re-fit-after-moving-equipment)), "Material" ([Appendix C](#c-material-types-and-shaders)), "Place props" ([Chapter 8](#try-it-with-the-bundled-props)) and "Revert" for the last save ([Chapter 5](#revert-the-last-save)).
 
 - **While you make a cable**: the top bar shows "New cable" or "Editing: name". Below it are the panels from "1 Preset" to "4 Finish".
 

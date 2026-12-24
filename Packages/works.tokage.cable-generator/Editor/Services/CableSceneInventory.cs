@@ -17,6 +17,8 @@ namespace TokageWorks
             public string note;
             // 合わせ直せる（端を寄せる、または形を作り直す）
             public bool canAlign;
+            // 名前にマウスを乗せたときに出す文（プリセットの名前と両端の端子）
+            internal string tooltip;
         }
 
         /// <summary>合わせ直したあと、机や機材を突き抜けているケーブル。一覧の行に印を出し、直して上書き保存したら外す</summary>
@@ -30,7 +32,7 @@ namespace TokageWorks
             {
                 CableData asset;
                 if (!CableAssetBaker.TryFindAsset(filter.gameObject, out asset)) continue;
-                var row = new Row { cable = filter.gameObject };
+                var row = new Row { cable = filter.gameObject, tooltip = DescribeRow(asset.settings) };
                 if (CableAutoRouter.CanRegenerate(asset))
                 {
                     CableAutoRouter.RegeneratePlan plan = CableAutoRouter.Plan(filter.gameObject);
@@ -55,6 +57,18 @@ namespace TokageWorks
             }
             rows.Sort((a, b) => string.CompareOrdinal(a.cable.name, b.cable.name));
             return rows;
+        }
+
+        /// <summary>
+        /// 一覧の名前にマウスを乗せたときに出す文。名前だけでは何のケーブルか分からないので、プリセットの名前と両端の端子を先に書く
+        /// </summary>
+        internal static string DescribeRow(CableSettings settings)
+        {
+            int type = CablePresets.FindMatchingType(settings);
+            return L.F("プリセット：{0}", type >= 0 ? L.T(CablePresets.TYPES[type].name) : L.T("カスタム")) + "\n"
+                + L.F("端子：{0} → {1}",
+                    CableConnectorBuilder.ShortName(settings.startConnector, settings.startCustomConnector),
+                    CableConnectorBuilder.ShortName(settings.endConnector, settings.endCustomConnector));
         }
 
         /// <summary>

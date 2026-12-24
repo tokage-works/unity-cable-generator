@@ -868,7 +868,8 @@ Claude Code などの AI に頼むだけで、ケーブルを配線できるよ�
 カスタマイズのウィンドウを開く（Tools > TokageWorks > Ports and Custom Connectors）		Opens the Customize window (Tools > TokageWorks > Ports and Custom Connectors)
 ＋ 新しいケーブルを作る		+ New cable
 シーンのケーブル（{0}）		Cables in scene ({0})
-Scene でこのケーブルを選ぶ		Select this cable in the Scene view
+プリセット：{0}		Preset: {0}
+端子：{0} → {1}		Connectors: {0} → {1}
 突き抜けている		Passing through
 合わせ直した形が、机や機材を突き抜けている。右のボタンで開いて直す		The re-fitted shape passes through a desk or equipment. Open it with the button on the right and fix it
 編集して直す		Edit to fix

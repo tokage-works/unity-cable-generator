@@ -305,7 +305,7 @@ namespace TokageWorks
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     bool selected = Selection.Contains(row.cable);
-                    if (GUILayout.Toggle(selected, new GUIContent(row.cable.name, L.T("Scene でこのケーブルを選ぶ")), EditorStyles.miniButtonLeft) && !selected)
+                    if (GUILayout.Toggle(selected, new GUIContent(row.cable.name, row.tooltip), EditorStyles.miniButtonLeft) && !selected)
                     {
                         Selection.activeGameObject = row.cable;
                         EditorGUIUtility.PingObject(row.cable);

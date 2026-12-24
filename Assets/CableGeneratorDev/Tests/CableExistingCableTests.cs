@@ -349,6 +349,25 @@ namespace TokageWorks
             Assert.AreEqual(CableAutoRouter.RegenerateKind.Unchanged, plan.kind, "丸い L字のプラグは、回す向きを使う人が決める: " + plan.Describe());
         }
 
+        [Test]
+        public void ListRowTooltip_ShowsThePresetAndConnectors()
+        {
+            Transform from, to;
+            Vector3 waypoint;
+            GameObject go = BakeWindowCable("mini-plug", out from, out to, out waypoint);
+            string tip = CableSceneInventory.Scan().Find(r => r.cable == go).tooltip;
+            string plug = CableConnectorBuilder.ShortName(CableConnectorType.MiniPhone, null);
+            StringAssert.StartsWith(L.F("プリセット：{0}", L.T(CablePresets.Find("mini-plug").name)) + "\n", tip);
+            StringAssert.Contains(L.F("端子：{0} → {1}", plug, plug), tip);
+
+            // プリセットの値から外れたケーブルも、端子で見分けられる
+            CableData asset = Asset(go);
+            asset.settings.endConnector = CableConnectorType.UsbC;
+            tip = CableSceneInventory.Scan().Find(r => r.cable == go).tooltip;
+            StringAssert.StartsWith(L.F("プリセット：{0}", L.T("カスタム")) + "\n", tip);
+            StringAssert.Contains(L.F("端子：{0} → {1}", plug, CableConnectorBuilder.ShortName(CableConnectorType.UsbC, null)), tip);
+        }
+
         // ---------- スクリプトの記録とアセットのパスの食い違い ----------
 
         [Test]
